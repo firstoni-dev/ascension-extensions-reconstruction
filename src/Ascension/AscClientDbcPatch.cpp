@@ -10,6 +10,7 @@
 // Handlers with client refresh calls or DLL side effects are written out by hand below the table.
 #include <Ascension/AscBindings.hpp>
 #include <Ascension/AscClientDbc.hpp>
+#include <Ascension/AscRuntime.hpp>
 #include <Ascension/RealmInfo.hpp>
 #include <Client/CDataStore.hpp>
 #include <Client/CNetClient.hpp>
@@ -304,6 +305,41 @@ namespace
         return 1;
     }
 
+    // Deliberate difference: the original restarts the sound system once per patched row (0x4C6230(1), Sleep(200),
+    // 0x4C82E0(1)). A burst of overwritten SpellVisualKit / SoundEntries rows at world entry then froze the client for
+    // seconds. The restart now runs once, kSoundRestartQuietMs after the last request.
+    constexpr uint32_t kSoundRestartQuietMs = 500;
+    bool g_soundRestartPending = false;
+    uint32_t g_soundRestartAsked = 0;
+    uint32_t g_soundRestartArmed = 0;
+
+    int __cdecl SoundRestartTimer(void*)
+    {
+        const uint32_t idle = GetTickCount() - g_soundRestartAsked;
+        if (idle < kSoundRestartQuietMs)
+        {
+            g_soundRestartArmed = GetTickCount();
+            AscRuntime::Schedule(kSoundRestartQuietMs - idle, SoundRestartTimer, nullptr);
+            return 0;
+        }
+        g_soundRestartPending = false;
+        reinterpret_cast<void(__cdecl*)(int)>(0x4C6230)(1);
+        Sleep(200);
+        reinterpret_cast<void(__cdecl*)(int)>(0x4C82E0)(1);
+        return 0;
+    }
+
+    void RequestSoundRestart()
+    {
+        g_soundRestartAsked = GetTickCount();
+        // A timer the client dropped (it never fired within 5 s) is re-armed rather than waited on forever.
+        if (g_soundRestartPending && g_soundRestartAsked - g_soundRestartArmed < 5000)
+            return;
+        g_soundRestartPending = true;
+        g_soundRestartArmed = g_soundRestartAsked;
+        AscRuntime::Schedule(kSoundRestartQuietMs, SoundRestartTimer, nullptr);
+    }
+
     void Init()
     {
         sDC.AddPacketHandler(0x95A, CNetClientCustomPacket((void*)&OnDisabled95A, nullptr));
@@ -318,14 +354,11 @@ namespace
                 reinterpret_cast<void(__cdecl*)(int)>(0x758C50)(0);
             };
         // 0x92D (FUN_102333b0): an OVERWRITTEN row, unless flag 0x10BE3740 (FUN_102cfea0; nothing in plain code
-        // sets it) -> 0x4C6230(1), Sleep(200), 0x4C82E0(1).
+        // sets it) -> the sound system restarts (RequestSoundRestart).
         Afters()[0x92D] = [](uint8_t*, bool inserted)
         {
-            if (inserted)
-                return;
-            reinterpret_cast<void(__cdecl*)(int)>(0x4C6230)(1);
-            Sleep(200);
-            reinterpret_cast<void(__cdecl*)(int)>(0x4C82E0)(1);
+            if (!inserted)
+                RequestSoundRestart();
         };
         // 0x92E (FUN_10233480), either path: on a dev realm (RealmInfo +0x44, FUN_102fc640) the client's 0x7FBE90().
         Afters()[0x92E] = [](uint8_t*, bool)
@@ -346,14 +379,9 @@ namespace
         // 0x937 / 0x938: an OVERWRITTEN row -> the client's 0x5B4F00() and 0x5B6DF0(), as 0x936.
         for (uint32_t op : {0x937u, 0x938u})
             Afters()[op] = Afters()[0x936];
-        // 0x98A / 0x98B (FUN_10230900 / FUN_10230ac0), either path: 0x4C6230(1), Sleep(200), 0x4C82E0(1).
+        // 0x98A / 0x98B (FUN_10230900 / FUN_10230ac0), either path: the sound system restarts (RequestSoundRestart).
         for (uint32_t op : {0x98Au, 0x98Bu})
-            Afters()[op] = [](uint8_t*, bool)
-            {
-                reinterpret_cast<void(__cdecl*)(int)>(0x4C6230)(1);
-                Sleep(200);
-                reinterpret_cast<void(__cdecl*)(int)>(0x4C82E0)(1);
-            };
+            Afters()[op] = [](uint8_t*, bool) { RequestSoundRestart(); };
         for (const Spec& s : kSpecs)
         {
             ByOpcode()[s.opcode] = &s;

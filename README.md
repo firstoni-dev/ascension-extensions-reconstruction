@@ -23,6 +23,10 @@ packets and fires events.
 
 ## Deliberate differences from the genuine DLL
 
+- **Sound restart after DBC patches.** The genuine DLL restarts the sound system (`0x4C6230(1)`, `Sleep(200)`,
+  `0x4C82E0(1)`) once per overwritten SpellVisualKit row (SMSG `0x92D`) and per SoundEntries row (`0x98A` /
+  `0x98B`). A burst of such rows at world entry froze the client for seconds; the restart now runs once, 500 ms
+  after the last request (`src/Ascension/AscClientDbcPatch.cpp`, `RequestSoundRestart`).
 - **Logon protocol.** The genuine DLL hooks `0x8CCE00`, `0x9A83E0` and `0x9A88C0` to replace SRP6 with
   Ascension's own logon protocol. **Not installed by default** -- the client authenticates with stock SRP6
   against an AzerothCore authserver. A native reconstruction of the protocol (X25519 / ChaCha20 /
