@@ -2,6 +2,7 @@
 #include <Ascension/AscBindings.hpp>
 #include <Ascension/AscScript.hpp>
 #include <string>
+#include <Ascension/AscDatabaseUrl.hpp>
 
 using namespace AscScript;
 
@@ -85,7 +86,14 @@ namespace
         reinterpret_cast<void(__cdecl*)(const char*)>(0x86B790)(url.c_str());
         return 0;
     }
-    int OpenAscensionDBURL(lua_State* L)   { return OpenUrl(L, "https://db.ascension.gg/"); }
+    int OpenAscensionDBURL(lua_State* L)
+    {
+        std::string url;
+        if (!AscDatabaseUrl::Build(CheckString(L, 1), url))
+            return 0;
+        reinterpret_cast<void(__cdecl*)(const char*)>(0x86B790)(url.c_str());
+        return 0;
+    }
     int OpenAscensionURL(lua_State* L)     { return OpenUrl(L, "https://ascension.gg/"); }
     int OpenAscensionWikiURL(lua_State* L) { return OpenUrl(L, "https://project-ascension.fandom.com/wiki/Project_Ascension_Wiki/"); }
 
