@@ -115,7 +115,7 @@ who does want the original can go straight to it in the decompile.
   the global of the same name.
 
 
-**Totals:** 1351 Lua bindings, 537 server packets handled, 153 client packets sent, 267 events fired, 93 CVars registered, 349 client hooks, across 140 modules.
+**Totals:** 1351 Lua bindings, 538 server packets handled, 155 client packets sent, 267 events fired, 93 CVars registered, 350 client hooks, across 142 modules.
 
 ## Contents
 
@@ -2551,6 +2551,7 @@ Every server→client opcode the DLL handles (the stock client handles everythin
 | `0x8F3` | SMSG_STREAM_GAMEOBJECT_DISPLAY_INFO (ours) | [AscDbcStream](#ascdbcstream) |
 | `0x8F4` | SMSG_STREAM_MAP (ours) | [AscDbcStream](#ascdbcstream) |
 | `0x8F5` | SMSG_STREAM_MAP_DIFFICULTY (ours) | [AscDbcStream](#ascdbcstream) |
+| `0x8F7` | unknown | [AscQuestLog64](#ascquestlog64) |
 | `0x904` | SMSG_PACKET_BROADCAST | [AscEventPackets](#asceventpackets) |
 | `0x905` | SMSG_CUSTOM_ASCENSION_POINTS_UPDATE | [AscSeasonal](#ascseasonal) |
 | `0x906` | SMSG_CUSTOM_WINDOW_SET_VISIBILITY | [AscEventPackets](#asceventpackets) |
@@ -2840,6 +2841,7 @@ Every client→server opcode the DLL sends.
 | `0x6C6` | CMSG_ADD_MENTOR_SPECIALIZATION | [AscTutorial](#asctutorial) |
 | `0x6C8` | CMSG_REMOVE_MENTOR_SPECIALIZATION | [AscTutorial](#asctutorial) |
 | `0x6CB` | CMSG_QUERY_MENTOR_WHOIS | [AscTutorial](#asctutorial) |
+| `0x6D8` | SMSG_PATCH_CHARACTER_CREATION_SHAPESHIFT_DETAILS | [AscQuestLog64List](#ascquestlog64list) |
 | `0x6DD` | CMSG_PURCHASE_SEALED_CARD_BOOSTER_PACK | [AscSkillCardCollection](#ascskillcardcollection) |
 | `0x6DF` | CMSG_OPEN_COLLECTOR_CACHE | [AscCollectorCache](#asccollectorcache) |
 | `0x6E1` | CMSG_INSPECT_CHARACTER_ADVANCEMENT | [AscCAMgr](#asccamgr) |
@@ -2891,6 +2893,7 @@ Every client→server opcode the DLL sends.
 | `0x77A` | CMSG_CHARACTER_ADVANCEMENT_LOADOUT_SET_SORT_ORDER_REQUEST | [AscCAMgr](#asccamgr) |
 | `0x8F1` | CMSG_HOT_PATCH_CAPABILITY (ours) | [AscHotPatch](#aschotpatch) |
 | `0x8F2` | CMSG_HOT_PATCH_RESULT (ours) | [AscHotPatch](#aschotpatch) |
+| `0x8F6` | unknown | [AscQuestLog64](#ascquestlog64) |
 | `0x9C6` | unknown | [AscMisc](#ascmisc) |
 | `0x9C7` | CMSG_MISSILE_FIRE_POSITION | [AscSpellVisuals](#ascspellvisuals) |
 
@@ -3363,44 +3366,44 @@ The attach init's own client fixes -- hooks installed by FUN_10a66d40 (hook cens
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x4181B0` | Detour | 1068 |  |
-| `0x424B50` | Detour | 1053 |  |
-| `0x4D5F70` | ReplaceFunction | 1037 |  |
-| `0x53D580` | Detour | 1064 |  |
-| `0x584600` | Detour | 1079 |  |
-| `0x58A550` | Detour | 1054 |  |
-| `0x58CA70` | Detour | 1055 |  |
-| `0x5940E0` | Detour | 1056 |  |
-| `0x598830` | Detour | 1060 |  |
-| `0x5AB120` | Detour | 1041 |  |
-| `0x620EE0` | Detour | 1057 |  |
-| `0x6904D0` | Detour | 1062 |  |
-| `0x6B0F90` | ReplaceFunction | 1038 |  |
-| `0x6B1080` | Detour | 1063 |  |
-| `0x6D23C0` | Detour | 1039 |  |
-| `0x6DC3F0` | Detour | 1077 |  |
-| `0x6E7B00` | Detour | 1040 |  |
-| `0x6F9260` | Detour | 1043 |  |
-| `0x70B960` | Detour | 1058 |  |
-| `0x70CDF0` | Detour | 1070 |  |
-| `0x718A00` | Detour | 1059 |  |
-| `0x71B7F0` | Detour | 1071 |  |
-| `0x720010` | Detour | 1076 |  |
-| `0x729C70` | Detour | 1074 |  |
-| `0x730050` | Detour | 1042 |  |
-| `0x743530` | Detour | 1073 |  |
-| `0x744A50` | Detour | 1050 |  |
-| `0x751F70` | Detour | 1075 |  |
-| `0x754D00` | Detour | 1065 |  |
-| `0x76A630` | Detour | 1061 |  |
-| `0x76DDE0` | ReplaceFunction | 1072 |  |
-| `0x7F3B60` | Detour | 1044 |  |
-| `0x805D70` | Detour | 1078 |  |
-| `0x806030` | Detour | 1045 |  |
-| `0x81B380` | Detour | 1066 |  |
-| `0x81F970` | Detour | 1051 |  |
-| `0x84E400` | Detour | 1069 |  |
-| `0x8A65E0` | Detour | 1067 |  |
+| `0x4181B0` | Detour | 1092 |  |
+| `0x424B50` | Detour | 1077 |  |
+| `0x4D5F70` | ReplaceFunction | 1061 |  |
+| `0x53D580` | Detour | 1088 |  |
+| `0x584600` | Detour | 1103 |  |
+| `0x58A550` | Detour | 1078 |  |
+| `0x58CA70` | Detour | 1079 |  |
+| `0x5940E0` | Detour | 1080 |  |
+| `0x598830` | Detour | 1084 |  |
+| `0x5AB120` | Detour | 1065 |  |
+| `0x620EE0` | Detour | 1081 |  |
+| `0x6904D0` | Detour | 1086 |  |
+| `0x6B0F90` | ReplaceFunction | 1062 |  |
+| `0x6B1080` | Detour | 1087 |  |
+| `0x6D23C0` | Detour | 1063 |  |
+| `0x6DC3F0` | Detour | 1101 |  |
+| `0x6E7B00` | Detour | 1064 |  |
+| `0x6F9260` | Detour | 1067 |  |
+| `0x70B960` | Detour | 1082 |  |
+| `0x70CDF0` | Detour | 1094 |  |
+| `0x718A00` | Detour | 1083 |  |
+| `0x71B7F0` | Detour | 1095 |  |
+| `0x720010` | Detour | 1100 |  |
+| `0x729C70` | Detour | 1098 |  |
+| `0x730050` | Detour | 1066 |  |
+| `0x743530` | Detour | 1097 |  |
+| `0x744A50` | Detour | 1074 |  |
+| `0x751F70` | Detour | 1099 |  |
+| `0x754D00` | Detour | 1089 |  |
+| `0x76A630` | Detour | 1085 |  |
+| `0x76DDE0` | ReplaceFunction | 1096 |  |
+| `0x7F3B60` | Detour | 1068 |  |
+| `0x805D70` | Detour | 1102 |  |
+| `0x806030` | Detour | 1069 |  |
+| `0x81B380` | Detour | 1090 |  |
+| `0x81F970` | Detour | 1075 |  |
+| `0x84E400` | Detour | 1093 |  |
+| `0x8A65E0` | Detour | 1091 |  |
 
 ### AscAttachLate
 
@@ -5011,31 +5014,31 @@ Small GLOBAL bindings over the client's caches, DBC containers and descriptors, 
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `Ascension_GetArenaBracketCutoffs` | world | () → 6 | `0x100E0610` | AscGlobalsB.cpp:121 `Ascension_GetArenaBracketCutoffs` |  |
-| `CanShowAchievementToast` | world | () → 1 | `0x10A6D420` | AscGlobalsB.cpp:114 `CanShowAchievementToast` |  |
-| `CastSpecialSpell` | world | () → 0 | `0x10175EB0` | AscGlobalsB.cpp:312 `CastSpecialSpell` | CastSpecialSpell(spell): a profession spell (an effect 0xA2, or a SkillLineAbility row whose SkillLine category is 11) is cast as CMSG_CAST_SPELL 0x12E with the DLL's own cast counter and the DLL-global target guid DAT_10bdb230 (never written: empty). |
-| `GetActiveMapName` | world | () → 1 | `0x10A6E940` | AscGlobalsB.cpp:153 `GetActiveMapName` |  |
-| `GetAreaName` | world | () → 1 | `0x10A4D120` | AscGlobalsB.cpp:170 `GetAreaName` |  |
-| `GetCharacterSelectionSortOrder` | glue | () → 1 | `0x100D8F10` | AscGlobalsB.cpp:262 `GetCharacterSelectionSortOrder` |  |
-| `GetHonorableCombatZones` | world | () → 1 | `0x100D9FF0` | AscGlobalsB.cpp:244 `GetHonorableCombatZones` |  |
-| `GetItemClassID` | world | () → 1 | `0x10209C70` | AscGlobalsB.cpp:141 `GetItemClassID` |  |
-| `GetItemInventoryType` | world | (number) → 0..1 | `0x1020A330` | AscGlobalsB.cpp:143 `GetItemInventoryType` |  |
-| `GetItemSetID` | world | () → 1 | `0x10A4D660` | AscGlobalsB.cpp:65 `GetItemSetID` |  |
-| `GetItemSubClassID` | world | () → 1 | `0x1020A7E0` | AscGlobalsB.cpp:142 `GetItemSubClassID` |  |
-| `GetItemTemplateBonding` | world | () → 0..1 | `0x1021C250` | AscGlobalsB.cpp:72 `GetItemTemplateBonding` |  |
-| `GetItemWeaponSpeed` | world | () → 1 | `0x100DA0B0` | AscGlobalsB.cpp:81 `GetItemWeaponSpeed` |  |
-| `GetKeyringItemGUID` | world | () → 1 | `0x10A4D6D0` | AscGlobalsB.cpp:177 `GetKeyringItemGUID` |  |
-| `GetLFGBoss` | world | () → 1 | `0x100DA150` | AscGlobalsB.cpp:270 `GetLFGBoss` | The first DungeonEncounterExtra row whose +0xC is the current LFG dungeon. |
-| `GetMapName` | world | (number) → 0..1 | `0x10A6EEF0` | AscGlobalsB.cpp:160 `GetMapName` |  |
-| `GetQuestLogIndexByID` | world | () → 0..1 | `0x100E0DF0` | AscGlobalsB.cpp:200 `GetQuestLogIndexByID` | Quest log slots at player descriptor +0x278, 0x14 each; the index comes from 0x5DEEB0. |
-| `GetQuestScaling` | world | () → 0..1 | `0x1021E9F0` | AscGlobalsB.cpp:91 `GetQuestScaling` |  |
-| `GetRealmMaintenance` | both | () → 1 | `0x102FCCE0` | AscGlobalsB.cpp:107 `GetRealmMaintenance` |  |
-| `GetSpellHaste` | world | () → 1 | `0x100DB8E0` | AscGlobalsB.cpp:220 `GetSpellHaste` | \|1 - UNIT_MOD_CAST_SPEED\| x 100, rounded up, never negative. |
-| `GetTitleForQuestID` | world | () → 1 | `0x100E0E80` | AscGlobalsB.cpp:100 `GetTitleForQuestID` |  |
-| `IsPassiveSpellID` | world | (number) → 0..1 | `0x100DBF20` | AscGlobalsB.cpp:233 `IsPassiveSpellID` |  |
-| `LoadWDBCache` | glue | () → 0 | `0x100DC830` | AscGlobalsB.cpp:62 `LoadWDBCache` |  |
-| `SaveWDBCache` | glue | () → 0 | `0x100DD270` | AscGlobalsB.cpp:64 `SaveWDBCache` |  |
-| `#MovieFrame.SetVolume` | both | (number) → 0 | `0x101AECA0` | AscGlobalsB.cpp:299 `SetVolume` | MovieFrame:SetVolume(v) (FUN_101aeca0): v clamped to [0, 1] (0x879710, thiscall on the frame object). |
+| `Ascension_GetArenaBracketCutoffs` | world | () → 6 | `0x100E0610` | AscGlobalsB.cpp:122 `Ascension_GetArenaBracketCutoffs` |  |
+| `CanShowAchievementToast` | world | () → 1 | `0x10A6D420` | AscGlobalsB.cpp:115 `CanShowAchievementToast` |  |
+| `CastSpecialSpell` | world | () → 0 | `0x10175EB0` | AscGlobalsB.cpp:322 `CastSpecialSpell` | CastSpecialSpell(spell): a profession spell (an effect 0xA2, or a SkillLineAbility row whose SkillLine category is 11) is cast as CMSG_CAST_SPELL 0x12E with the DLL's own cast counter and the DLL-global target guid DAT_10bdb230 (never written: empty). |
+| `GetActiveMapName` | world | () → 1 | `0x10A6E940` | AscGlobalsB.cpp:154 `GetActiveMapName` |  |
+| `GetAreaName` | world | () → 1 | `0x10A4D120` | AscGlobalsB.cpp:171 `GetAreaName` |  |
+| `GetCharacterSelectionSortOrder` | glue | () → 1 | `0x100D8F10` | AscGlobalsB.cpp:272 `GetCharacterSelectionSortOrder` |  |
+| `GetHonorableCombatZones` | world | () → 1 | `0x100D9FF0` | AscGlobalsB.cpp:254 `GetHonorableCombatZones` |  |
+| `GetItemClassID` | world | () → 1 | `0x10209C70` | AscGlobalsB.cpp:142 `GetItemClassID` |  |
+| `GetItemInventoryType` | world | (number) → 0..1 | `0x1020A330` | AscGlobalsB.cpp:144 `GetItemInventoryType` |  |
+| `GetItemSetID` | world | () → 1 | `0x10A4D660` | AscGlobalsB.cpp:66 `GetItemSetID` |  |
+| `GetItemSubClassID` | world | () → 1 | `0x1020A7E0` | AscGlobalsB.cpp:143 `GetItemSubClassID` |  |
+| `GetItemTemplateBonding` | world | () → 0..1 | `0x1021C250` | AscGlobalsB.cpp:73 `GetItemTemplateBonding` |  |
+| `GetItemWeaponSpeed` | world | () → 1 | `0x100DA0B0` | AscGlobalsB.cpp:82 `GetItemWeaponSpeed` |  |
+| `GetKeyringItemGUID` | world | () → 1 | `0x10A4D6D0` | AscGlobalsB.cpp:178 `GetKeyringItemGUID` |  |
+| `GetLFGBoss` | world | () → 1 | `0x100DA150` | AscGlobalsB.cpp:280 `GetLFGBoss` | The first DungeonEncounterExtra row whose +0xC is the current LFG dungeon. |
+| `GetMapName` | world | (number) → 0..1 | `0x10A6EEF0` | AscGlobalsB.cpp:161 `GetMapName` |  |
+| `GetQuestLogIndexByID` | world | () → 0..1 | `0x100E0DF0` | AscGlobalsB.cpp:202 `GetQuestLogIndexByID` | Quest log slots at player descriptor +0x278, 0x14 each (ASCENSION_QUEST_LOG_64: the 64 slots, 25..63 from SMSG 0x8F7); the index comes from 0x5DEEB0. |
+| `GetQuestScaling` | world | () → 0..1 | `0x1021E9F0` | AscGlobalsB.cpp:92 `GetQuestScaling` |  |
+| `GetRealmMaintenance` | both | () → 1 | `0x102FCCE0` | AscGlobalsB.cpp:108 `GetRealmMaintenance` |  |
+| `GetSpellHaste` | world | () → 1 | `0x100DB8E0` | AscGlobalsB.cpp:230 `GetSpellHaste` | \|1 - UNIT_MOD_CAST_SPEED\| x 100, rounded up, never negative. |
+| `GetTitleForQuestID` | world | () → 1 | `0x100E0E80` | AscGlobalsB.cpp:101 `GetTitleForQuestID` |  |
+| `IsPassiveSpellID` | world | (number) → 0..1 | `0x100DBF20` | AscGlobalsB.cpp:243 `IsPassiveSpellID` |  |
+| `LoadWDBCache` | glue | () → 0 | `0x100DC830` | AscGlobalsB.cpp:63 `LoadWDBCache` |  |
+| `SaveWDBCache` | glue | () → 0 | `0x100DD270` | AscGlobalsB.cpp:65 `SaveWDBCache` |  |
+| `#MovieFrame.SetVolume` | both | (number) → 0 | `0x101AECA0` | AscGlobalsB.cpp:309 `SetVolume` | MovieFrame:SetVolume(v) (FUN_101aeca0): v clamped to [0, 1] (0x879710, thiscall on the frame object). |
 
 **Server packets handled**
 
@@ -5088,22 +5091,22 @@ More GLOBAL bindings, each from its decompile (ghidra-ext/out/bindings/<Name>.c)
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `GetAreaIdByName` | world | (string) → 1 | `0x10A4CEC0` | AscGlobalsD.cpp:262 `GetAreaIdByName` | AreaTable name (+0x2C) -> id. |
-| `GetContainerItemGUID` | world | () → 1 | `0x10A4D190` | AscGlobalsD.cpp:172 `GetContainerItemGUID` | (bag, slot): bag 0 = PLAYER_FIELD_PACK_SLOT (+0x5C8), else the bag in PLAYER_FIELD_INV_SLOT (+0x5A0) and its CONTAINER_FIELD_SLOT (+0x108). |
-| `GetInventoryItemGUID` | world | (string) → 1 | `0x10A4D520` | AscGlobalsD.cpp:198 `GetInventoryItemGUID` | (unit, slot 1..22): the player's PLAYER_FIELD_INV_SLOT_HEAD (+0x510); only for players (type 4). |
-| `GetItemFlavorText` | world | () → 1 | `0x10209CF0` | AscGlobalsD.cpp:61 `GetItemFlavorText` |  |
-| `GetItemIconInstant` | world | () → 1 | `0x10209DE0` | AscGlobalsD.cpp:72 `GetItemIconInstant` | Item.dbc display id (+0x14) -> ItemDisplayInfo record (0x4CFD90 on 0xAD3DDC), inventory icon +0x14. |
-| `GetItemName` | world | () → 1 | `0x1020A450` | AscGlobalsD.cpp:52 `GetItemName` |  |
-| `GetItemPvEPower` | world | () → 1 | `0x1020A540` | AscGlobalsD.cpp:50 `GetItemPvEPower` |  |
-| `GetItemPvPPower` | world | () → 1 | `0x1020A620` | AscGlobalsD.cpp:51 `GetItemPvPPower` |  |
-| `GetItemQuality` | world | () → 1 | `0x1020A700` | AscGlobalsD.cpp:49 `GetItemQuality` |  |
-| `GetMapID` | world | (string) → 0..1 | `0x10A6EC50` | AscGlobalsD.cpp:244 `GetMapID` | Map.dbc ids 0 .. max-1 whose MapName (+0x14) equals the argument exactly. |
-| `GetRealmMaxLevel` | both | () → 1 | `0x102FCD20` | AscGlobalsD.cpp:302 `GetRealmMaxLevel` | Expansion cap (RealmInfo +0x08: 0 -> 60, 1 -> 70, 2 -> 80), lowered by the level-cap game events. |
-| `GetSpellBaseCooldown` | world | (number) → 0..2 | `0x100DB740` | AscGlobalsD.cpp:94 `GetSpellBaseCooldown` | max(RecoveryTime +0x74, CategoryRecoveryTime +0x78), then the u32 at +0x238. |
-| `GetSpellBaseDuration` | world | (number) → 0..1 | `0x100DB830` | AscGlobalsD.cpp:115 `GetSpellBaseDuration` | SpellDuration row (DurationIndex +0xA0), base duration +4. |
-| `IsAbsorbSpell` | world | (number) → 0..2 | `0x100DBD20` | AscGlobalsD.cpp:133 `IsAbsorbSpell` | EffectApplyAuraName[3] at +0x17C: SCHOOL_ABSORB (69) -> true + that effect's MiscValue (+0x1B8); MANA_SHIELD (97) -> true. |
-| `IsAreaHidden` | world | (string) → 1 | `0x10A6FA40` | AscGlobalsD.cpp:277 `IsAreaHidden` | Names of AreaTable rows with flag 0x2000, collected once (DAT_10d3d74b / vector DAT_10d3d7fc). |
-| `IsQuestComplete` | world | () → 1 | `0x100E0ED0` | AscGlobalsD.cpp:221 `IsQuestComplete` | Quest log (descriptor +0x278, 25 x 0x14): 0x5DEEB0 -> log index, 0x5E0EA0(index - 1, 1). |
+| `GetAreaIdByName` | world | (string) → 1 | `0x10A4CEC0` | AscGlobalsD.cpp:270 `GetAreaIdByName` | AreaTable name (+0x2C) -> id. |
+| `GetContainerItemGUID` | world | () → 1 | `0x10A4D190` | AscGlobalsD.cpp:173 `GetContainerItemGUID` | (bag, slot): bag 0 = PLAYER_FIELD_PACK_SLOT (+0x5C8), else the bag in PLAYER_FIELD_INV_SLOT (+0x5A0) and its CONTAINER_FIELD_SLOT (+0x108). |
+| `GetInventoryItemGUID` | world | (string) → 1 | `0x10A4D520` | AscGlobalsD.cpp:199 `GetInventoryItemGUID` | (unit, slot 1..22): the player's PLAYER_FIELD_INV_SLOT_HEAD (+0x510); only for players (type 4). |
+| `GetItemFlavorText` | world | () → 1 | `0x10209CF0` | AscGlobalsD.cpp:62 `GetItemFlavorText` |  |
+| `GetItemIconInstant` | world | () → 1 | `0x10209DE0` | AscGlobalsD.cpp:73 `GetItemIconInstant` | Item.dbc display id (+0x14) -> ItemDisplayInfo record (0x4CFD90 on 0xAD3DDC), inventory icon +0x14. |
+| `GetItemName` | world | () → 1 | `0x1020A450` | AscGlobalsD.cpp:53 `GetItemName` |  |
+| `GetItemPvEPower` | world | () → 1 | `0x1020A540` | AscGlobalsD.cpp:51 `GetItemPvEPower` |  |
+| `GetItemPvPPower` | world | () → 1 | `0x1020A620` | AscGlobalsD.cpp:52 `GetItemPvPPower` |  |
+| `GetItemQuality` | world | () → 1 | `0x1020A700` | AscGlobalsD.cpp:50 `GetItemQuality` |  |
+| `GetMapID` | world | (string) → 0..1 | `0x10A6EC50` | AscGlobalsD.cpp:252 `GetMapID` | Map.dbc ids 0 .. max-1 whose MapName (+0x14) equals the argument exactly. |
+| `GetRealmMaxLevel` | both | () → 1 | `0x102FCD20` | AscGlobalsD.cpp:310 `GetRealmMaxLevel` | Expansion cap (RealmInfo +0x08: 0 -> 60, 1 -> 70, 2 -> 80), lowered by the level-cap game events. |
+| `GetSpellBaseCooldown` | world | (number) → 0..2 | `0x100DB740` | AscGlobalsD.cpp:95 `GetSpellBaseCooldown` | max(RecoveryTime +0x74, CategoryRecoveryTime +0x78), then the u32 at +0x238. |
+| `GetSpellBaseDuration` | world | (number) → 0..1 | `0x100DB830` | AscGlobalsD.cpp:116 `GetSpellBaseDuration` | SpellDuration row (DurationIndex +0xA0), base duration +4. |
+| `IsAbsorbSpell` | world | (number) → 0..2 | `0x100DBD20` | AscGlobalsD.cpp:134 `IsAbsorbSpell` | EffectApplyAuraName[3] at +0x17C: SCHOOL_ABSORB (69) -> true + that effect's MiscValue (+0x1B8); MANA_SHIELD (97) -> true. |
+| `IsAreaHidden` | world | (string) → 1 | `0x10A6FA40` | AscGlobalsD.cpp:285 `IsAreaHidden` | Names of AreaTable rows with flag 0x2000, collected once (DAT_10d3d74b / vector DAT_10d3d7fc). |
+| `IsQuestComplete` | world | () → 1 | `0x100E0ED0` | AscGlobalsD.cpp:223 `IsQuestComplete` | Quest log (descriptor +0x278, 25 x 0x14; ASCENSION_QUEST_LOG_64: the 64 slots, 25..63 from SMSG 0x8F7): 0x5DEEB0 -> log index, 0x5E0EA0(index - 1, 1). |
 
 ### AscGlobalsE
 
@@ -5176,19 +5179,19 @@ More GLOBAL bindings, each from its decompile (ghidra-ext/out/bindings/<Name>.c)
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `AbandonSkillID` | world | () → 0 | `0x10A3CF90` | AscGlobalsH.cpp:41 `AbandonSkillID` | CMSG_UNLEARN_SKILL (0x202) for a SkillLine the player has a slot for (0x6DC1C0). |
-| `CharacterActivate` | both | () → 0 | `0x10A6D490` | AscGlobalsH.cpp:58 `CharacterActivate` | sends `0x72E` CMSG_CHARACTER_ACTIVATE |
-| `CharacterDeactivate` | both | () → 0 | `0x10A6D580` | AscGlobalsH.cpp:65 `CharacterDeactivate` | sends `0x72F` CMSG_CHARACTER_DEACTIVATE |
-| `DeleteStablePet` | world | () → 0 | `0x10A4BC30` | AscGlobalsH.cpp:33 `DeleteStablePet` | sends `0x67C` CMSG_STABLE_DELETE_PET |
-| `GetCallstackHeight` | both | () → 1 | `0x10296D60` | AscGlobalsH.cpp:13 `GetCallstackHeight` | FUN_10296d60: levels lua_getstack (0x84FE40) can walk. |
-| `OpenAscensionDBURL` | both | (string) → 0 | `0x10A4EBC0` | AscGlobalsH.cpp:88 `OpenAscensionDBURL` |  |
-| `OpenAscensionURL` | both | (string) → 0 | `0x10A4ECE0` | AscGlobalsH.cpp:89 `OpenAscensionURL` |  |
-| `OpenAscensionWikiURL` | both | (string) → 0 | `0x10A4EE00` | AscGlobalsH.cpp:90 `OpenAscensionWikiURL` |  |
-| `RedraftAbilities` | world | () → 0 | `0x10223DC0` | AscGlobalsH.cpp:26 `RedraftAbilities` | sends `0x74E` CMSG_DRAFT_RESET |
-| `RequestDeliverVanityCollectionItem` | world | () → 0 | `0x100CF9D0` | AscGlobalsH.cpp:74 `RequestDeliverVanityCollectionItem` | CMSG 0x523 { u8 2, u32 item } -- the vanity-collection flavour of the delivery request. — sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
-| `RequestStatisticQuery` | world | (number) → 0 | `0x100DCFE0` | AscGlobalsH.cpp:50 `RequestStatisticQuery` | sends `0x777` CMSG_STATISTIC_QUERY |
-| `SendDraftModeSpellSelection` | world | () → 0 | `0x10223E80` | AscGlobalsH.cpp:27 `SendDraftModeSpellSelection` | sends `0x74C` CMSG_DRAFT_SELECT |
-| `SendDraftSkip` | world | () → 0 | `0x10223F60` | AscGlobalsH.cpp:24 `SendDraftSkip` | sends `0x74D` CMSG_DRAFT_SKIP |
+| `AbandonSkillID` | world | () → 0 | `0x10A3CF90` | AscGlobalsH.cpp:44 `AbandonSkillID` | CMSG_UNLEARN_SKILL (0x202) for a SkillLine the player has a slot for (0x6DC1C0). |
+| `CharacterActivate` | both | () → 0 | `0x10A6D490` | AscGlobalsH.cpp:61 `CharacterActivate` | sends `0x72E` CMSG_CHARACTER_ACTIVATE |
+| `CharacterDeactivate` | both | () → 0 | `0x10A6D580` | AscGlobalsH.cpp:68 `CharacterDeactivate` | sends `0x72F` CMSG_CHARACTER_DEACTIVATE |
+| `DeleteStablePet` | world | () → 0 | `0x10A4BC30` | AscGlobalsH.cpp:36 `DeleteStablePet` | sends `0x67C` CMSG_STABLE_DELETE_PET |
+| `GetCallstackHeight` | both | () → 1 | `0x10296D60` | AscGlobalsH.cpp:16 `GetCallstackHeight` | FUN_10296d60: levels lua_getstack (0x84FE40) can walk. |
+| `OpenAscensionDBURL` | both | (string) → 0 | `0x10A4EBC0` | AscGlobalsH.cpp:94 `OpenAscensionDBURL` | Not the original: see AscDatabaseUrl.hpp. The site comes from the ascensionDatabaseURL CVar (string value at +0x28); before world CVar registration, or if the value is unusable, the default site. |
+| `OpenAscensionURL` | both | (string) → 0 | `0x10A4ECE0` | AscGlobalsH.cpp:104 `OpenAscensionURL` |  |
+| `OpenAscensionWikiURL` | both | (string) → 0 | `0x10A4EE00` | AscGlobalsH.cpp:105 `OpenAscensionWikiURL` |  |
+| `RedraftAbilities` | world | () → 0 | `0x10223DC0` | AscGlobalsH.cpp:29 `RedraftAbilities` | sends `0x74E` CMSG_DRAFT_RESET |
+| `RequestDeliverVanityCollectionItem` | world | () → 0 | `0x100CF9D0` | AscGlobalsH.cpp:77 `RequestDeliverVanityCollectionItem` | CMSG 0x523 { u8 2, u32 item } -- the vanity-collection flavour of the delivery request. — sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
+| `RequestStatisticQuery` | world | (number) → 0 | `0x100DCFE0` | AscGlobalsH.cpp:53 `RequestStatisticQuery` | sends `0x777` CMSG_STATISTIC_QUERY |
+| `SendDraftModeSpellSelection` | world | () → 0 | `0x10223E80` | AscGlobalsH.cpp:30 `SendDraftModeSpellSelection` | sends `0x74C` CMSG_DRAFT_SELECT |
+| `SendDraftSkip` | world | () → 0 | `0x10223F60` | AscGlobalsH.cpp:27 `SendDraftSkip` | sends `0x74D` CMSG_DRAFT_SKIP |
 
 **Client packets sent:** `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST, `0x67C` CMSG_STABLE_DELETE_PET, `0x72E` CMSG_CHARACTER_ACTIVATE, `0x72F` CMSG_CHARACTER_DEACTIVATE, `0x74C` CMSG_DRAFT_SELECT, `0x74D` CMSG_DRAFT_SKIP, `0x74E` CMSG_DRAFT_RESET, `0x777` CMSG_STATISTIC_QUERY
 
@@ -5391,11 +5394,11 @@ Gossip and quest-log hooks: the three installed by the misc packet module FUN_10
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x53BA40` | ReplaceFunction | 144 |  |
-| `0x58A9E0` | ReplaceFunction | 142 |  |
-| `0x58AF10` | Detour | 143 |  |
-| `0x6D1110` | Detour | 145 |  |
-| `0x6D4F80` | Detour | 146 |  |
+| `0x53BA40` | ReplaceFunction | 152 |  |
+| `0x58A9E0` | ReplaceFunction | 150 |  |
+| `0x58AF10` | Detour | 151 |  |
+| `0x6D1110` | Detour | 153 |  |
+| `0x6D4F80` | Detour | 154 |  |
 
 ### AscGraphics
 
@@ -5576,35 +5579,35 @@ Interface hot patches: a supported channel for server-sent interface Lua, and th
 
 `src/Ascension/AscInitHooks.cpp`
 
-The hook set of the original's main init FUN_10a60d20 (23 FUN_100010f0 / FUN_101144a0 hooks; the code patches it also applies live elsewhere). Each detour is small and self-contained: 0x717910 -> sub_10a45c60 after the original, argument 0 sets the unit's +0xB7C to 0x5B 0x740450 -> sub_10a45bb0 after the original, the unit's selection radius is recomputed (0x720330) 0x720BF0 -> FUN_10a46990 before the original: for an object whose +0x20C row (DBC 0xAD4AB8) has +0x1C / +0x0C / +0x50 set and whose +0x240 is set, the immediates at 0x6FD59E / 0x6FD4C7 / 0x6FD335 become 0 ... 0x6FDA20 -> FUN_10a45d80 ... and this one sets them back to 1 before its original 0x756240 -> FUN_10a452f0 the je at 0x756458 is a jmp for the duration of the call 0x7512B0 -> sub_10a761c0 skipped while CombatLogDisableAll is on 0x6DE330 -> sub_10a44900 from 0x62BAC8 on the player: the entry of the item in slot N itself 0x401A80 -> sub_10a4bd10 its third argument is always "0" 0x5E0420 / 0x61E5C0 / 0x5E0D20 -> sub_10a44ae0 / sub_10a4d770 / sub_10a790a0 one of the player's 25 visible item entries (+0x278, stride 0x14) reads the player's addon field 0x24+i (0x5E0420) or 0x3D+i (the other two) 0x755130 -> sub_10a45bd0 the object's unit (if any) gets 0x755E40 first 0x6E4950 -> sub_10a44860 CVar autoRangedCombat "1" -> its int is whether the player has a target (+0x598 / +0x59C) before the original 0x7441D0 -> sub_10a46630 after the original, state 5 (+0x14) calls the object's vtable +0x14 (1) 0x52E4D0 -> sub_10a42900 after the original, 0x6DCB40(player, 0) 0x6E9600 -> sub_10a465d0 after the original, 0x5186A0(0, 0) 0x7234D0 -> sub_10a77d60 after the original on the active player's GUID, 0x53CF10() 0x59D0B0 -> sub_10a427b0 false for an item that is one of the four equipped bags (0xC23540) 0x7FF070 -> sub_10…
+The hook set of the original's main init FUN_10a60d20 (23 FUN_100010f0 / FUN_101144a0 hooks; the code patches it also applies live elsewhere). Each detour is small and self-contained: 0x717910 -> sub_10a45c60 after the original, argument 0 sets the unit's +0xB7C to 0x5B 0x740450 -> sub_10a45bb0 after the original, the unit's selection radius is recomputed (0x720330) 0x720BF0 -> FUN_10a46990 before the original: for an object whose +0x20C row (DBC 0xAD4AB8) has +0x1C / +0x0C / +0x50 set and whose +0x240 is set, the immediates at 0x6FD59E / 0x6FD4C7 / 0x6FD335 become 0 ... 0x6FDA20 -> FUN_10a45d80 ... and this one sets them back to 1 before its original 0x756240 -> FUN_10a452f0 the je at 0x756458 is a jmp for the duration of the call 0x7512B0 -> sub_10a761c0 skipped while CombatLogDisableAll is on 0x6DE330 -> sub_10a44900 from 0x62BAC8 on the player: the entry of the item in slot N itself 0x401A80 -> sub_10a4bd10 its third argument is always "0" 0x5E0420 / 0x61E5C0 / 0x5E0D20 -> sub_10a44ae0 / sub_10a4d770 / sub_10a790a0 one of the player's 25 visible item entries (+0x278, stride 0x14) reads the player's addon field 0x24+i (0x5E0420) or 0x3D+i (the other two); with ASCENSION_QUEST_LOG_64 over 64 quest log slots, 25..63 from SMSG 0x8F7 0x755130 -> sub_10a45bd0 the object's unit (if any) gets 0x755E40 first 0x6E4950 -> sub_10a44860 CVar autoRangedCombat "1" -> its int is whether the player has a target (+0x598 / +0x59C) before the original 0x7441D0 -> sub_10a46630 after the original, state 5 (+0x14) calls the object's vtable +0x14 (1) 0x52E4D0 -> sub_10a42900 after the original, 0x6DCB40(player, 0) 0x6E9600 -> sub_10a465d0 after the original, 0x5186A0(0, 0) 0x7234D0 -> sub_10a77d60 after the original on the active player's GUID, 0x53CF10() 0x59D0B0 -> sub_10a427b0 false fo…
 
 **Client hooks**
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x401A80` | Detour | 314 |  |
-| `0x52E4D0` | Detour | 322 |  |
-| `0x54D010` | ReplaceFunction | 330 |  |
-| `0x59D0B0` | Detour | 325 |  |
-| `0x5E0420` | Detour | 315 |  |
-| `0x5E0D20` | Detour | 317 |  |
-| `0x61E5C0` | Detour | 316 |  |
-| `0x6DE330` | Detour | 313 |  |
-| `0x6E4950` | Detour | 320 |  |
-| `0x6E9600` | Detour | 323 |  |
-| `0x6FDA20` | Detour | 311 |  |
-| `0x710390` | Detour | 329 |  |
-| `0x717910` | Detour | 308 |  |
-| `0x720BF0` | Detour | 310 |  |
-| `0x7234D0` | Detour | 324 |  |
-| `0x740450` | Detour | 309 |  |
-| `0x744030` | Detour | 328 |  |
-| `0x7441D0` | Detour | 321 |  |
-| `0x7512B0` | Detour | 312 |  |
-| `0x755130` | Detour | 318 |  |
-| `0x756240` | Detour | 319 |  |
-| `0x7FF070` | Detour | 326 |  |
-| `0x8D2400` | Detour | 327 |  |
+| `0x401A80` | Detour | 337 |  |
+| `0x52E4D0` | Detour | 345 |  |
+| `0x54D010` | ReplaceFunction | 353 |  |
+| `0x59D0B0` | Detour | 348 |  |
+| `0x5E0420` | Detour | 338 |  |
+| `0x5E0D20` | Detour | 340 |  |
+| `0x61E5C0` | Detour | 339 |  |
+| `0x6DE330` | Detour | 336 |  |
+| `0x6E4950` | Detour | 343 |  |
+| `0x6E9600` | Detour | 346 |  |
+| `0x6FDA20` | Detour | 334 |  |
+| `0x710390` | Detour | 352 |  |
+| `0x717910` | Detour | 331 |  |
+| `0x720BF0` | Detour | 333 |  |
+| `0x7234D0` | Detour | 347 |  |
+| `0x740450` | Detour | 332 |  |
+| `0x744030` | Detour | 351 |  |
+| `0x7441D0` | Detour | 344 |  |
+| `0x7512B0` | Detour | 335 |  |
+| `0x755130` | Detour | 341 |  |
+| `0x756240` | Detour | 342 |  |
+| `0x7FF070` | Detour | 349 |  |
+| `0x8D2400` | Detour | 350 |  |
 
 ### AscItemCollections
 
@@ -6458,6 +6461,34 @@ The network profiler -- LogOpcodes / ResetOpcodeLogging / SetOpcodeLoggingEnable
 
 **Client packets sent:** `0x731` CMSG_QUEST_CACHE_ADDON_QUERY
 
+### AscQuestLog64
+
+`src/Ascension/AscQuestLog64.cpp`
+
+Quest log of 64 quests. Not in the genuine DLL; built with ASCENSION_QUEST_LOG_64 (ON by default, -DASCENSION_QUEST_LOG_64=OFF gives the genuine 25-slot behaviour). The CoA64 client's QuestLogExtended module, ported. CMSG 0x8F6 HELLO u8 version = 1, u8 clientMaxSlots = 64, sent after every world entry. SMSG 0x8F7 u8 version = 1, u8 flags (bit 0 = full), u8 logSize, u8 count, then count x { u8 slot, u32 questId, u32 state, u16 counters[4], u32 time, u32 level, u32 rewardXP } (29 bytes each). Slots are 25..63 only; questId 0 clears a slot; every occupied slot is sent even at or above logSize. A packet with an unknown version, a slot outside 25..63 or fewer bytes than 4 + count * 29 is ignored whole. A full packet clears 25..63 first. logSize is clamped to [25, 64] and the slot data is applied regardless. A session that never gets a packet keeps the native 25 slots. This file only stores the slots; the client's quest functions read them through AscQuestLog64::SlotEntry.
+
+**Server packets handled**
+
+| Opcode | Name | Handler | Notes |
+|---|---|---|---|
+| `0x8F7` | unknown | `OnQuestLog` |  |
+
+**Client packets sent:** `0x8F6` unknown
+
+### AscQuestLog64List
+
+`src/Ascension/AscQuestLog64List.cpp`
+
+Quest log of 64 quests, part 2: the CGQuestLog list (build, sort, collapse, index lookups, per-quest queries) and its Lua API over 64 slots. Not in the genuine DLL; built with ASCENSION_QUEST_LOG_64. Each client function below is replaced whole (AscRuntime::ReplaceFunction) by a port of the CoA64 body (WoW/Source/Ui/QuestLog.cpp, QuestLog_Scripts.cpp; the address is its OFFSET tag), with 64-slot bounds and a DLL-owned list. The list. The client's CGQuestLog::m_quests (0xC237B0, 50 x 16 bytes, count 0xC23AD0) and m_sortTypes (0xC23618, 25 ints, count 0xC23AD4) are too small for 64 quests and their zone headers; the list below holds 128 rows and 64 sort types (as CoA64 sizes them). Three techniques: functions with list logic or descriptor slot walks are ported; functions that only index the list get their operands pointed at the DLL list (kOperandPatches); the four leaderboard functions also get their one descriptor read replaced by a call (kSlotSites). The DLL's own readers use AscQuestLog64::QuestListRows. Only when a function stays unpatched (bytes not matching) are the first 50 rows and 25 sort types copied back into the old arrays (Mirror; see Sync). World checks and the refresh. CheckForQuestItemLoot gets a slot site and a 64-slot bound, Packet_Group_17 its slot walk replaced by a call, CanHighlight is ported; after every 0x8F7 Refresh runs what OnUpdateQuest (0x6DF370) runs for a quest update-field change, for the changed slots 25..63. The watches. CGQuestLog::m_questWatches (0xC23680, 25 x 12 bytes) moves to s_watches (64) by the same operand patches, applied to the watch functions as one group; the timer Lua functions are ported. The POIs. CGQuestLog::m_questPOIs (0xC23B00, 25 x 0x30 bytes) moves to s_pois (64) the same way, as a second group; UpdatePOIIcons (st…
+
+**Client packets sent:** `0x6D8` SMSG_PATCH_CHARACTER_CREATION_SHAPESHIFT_DETAILS
+
+**Client hooks**
+
+| Address | Kind | Line | Notes |
+|---|---|---|---|
+| `0x5E71A0` | Detour | 2074 | push ebp / mov ebp,esp / push ecx / push ebx: five bytes. |
+
 ### AscRaidVideo
 
 `src/Ascension/AscRaidVideo.cpp`
@@ -6793,39 +6824,39 @@ Small namespaces with no shared state: C_Sun, C_CVar, C_Chat (infractions), C_Ta
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `C_Sun.SetX` | world | (number) → 0 | `0x1026A540` | AscSmallApis.cpp:50 `SetX` |  |
-| `C_Sun.SetY` | world | (number) → 0 | `0x1026A790` | AscSmallApis.cpp:51 `SetY` |  |
-| `C_Sun.SetZ` | world | (number) → 0 | `0x1026A9E0` | AscSmallApis.cpp:52 `SetZ` |  |
-| `C_CVar.GetCVarBitfield` | both | (string, number) → 1 | `0x10114940` | AscSmallApis.cpp:57 `GetCVarBitfield` |  |
-| `C_CVar.SetCVarBitfield` | both | (string, number, bool) → 1 | `0x10114A50` | AscSmallApis.cpp:72 `SetCVarBitfield` |  |
-| `C_CVar.SetCVarSave` | both | (string, bool) → 0 | `0x10114B60` | AscSmallApis.cpp:87 `SetCVarSave` | CVar +0x1C bit 0x80 = "do not save". |
-| `C_Chat.AcknowledgeChatInfraction` | world | () → 1 | `0x101151C0` | AscSmallApis.cpp:123 `AcknowledgeChatInfraction` | Returns 1 with nothing pushed, as the original does. — sends `0x6E4` CMSG_CHAT_INFRACTION_ACKNOWLEDGE |
-| `C_Chat.GetChatInfraction` | world | () → 1..3 | `0x10115280` | AscSmallApis.cpp:129 `GetChatInfraction` |  |
-| `C_Chat.HasChatInfraction` | world | () → 1 | `0x101152F0` | AscSmallApis.cpp:142 `HasChatInfraction` |  |
-| `C_Taxi.GetCurrentTaxiNodeID` | world | () → 1 | `0x10217CE0` | AscSmallApis.cpp:152 `GetCurrentTaxiNodeID` | ---- C_Taxi (FUN_10217ce0 / d20 / d90) ---- Client taxi map: current node id 0xC0D7EC; node count 0xC0D7E4; 0x30-byte slots at 0xC0DC38 whose first dword is the TaxiNodes row. |
-| `C_Taxi.GetTaxiNodeID` | world | (number) → 1 | `0x10217D20` | AscSmallApis.cpp:157 `GetTaxiNodeID` |  |
-| `C_Taxi.GetTaxiPathDuration` | world | (number, number) → 0..1 | `0x10217D90` | AscSmallApis.cpp:172 `GetTaxiPathDuration` | TaxiTimes.dbc: +4 from slot, +8 to slot (0-based), +0xC duration. |
-| `C_LoyaltyPass.ClaimRewards` | world | () → 0 | `0x10296970` | AscSmallApis.cpp:502 `ClaimRewards` | sends `0x564` CMSG_LOYALTY_PASS_REDEEM |
-| `C_LoyaltyPass.GetTimeUntilNextReward` | world | () → 1 | `0x10296AE0` | AscSmallApis.cpp:509 `GetTimeUntilNextReward` |  |
-| `C_LoyaltyPass.GetTimeUntilExpiration` | world | () → 1 | `0x10296A60` | AscSmallApis.cpp:515 `GetTimeUntilExpiration` |  |
-| `C_LoyaltyPass.IsLoyaltyPassActive` | world | () → 1 | `0x10296B60` | AscSmallApis.cpp:521 `IsLoyaltyPassActive` |  |
-| `C_LoyaltyPass.IsLoyaltyPassExpired` | world | () → 1 | `0x10296BC0` | AscSmallApis.cpp:522 `IsLoyaltyPassExpired` |  |
-| `C_LoyaltyPass.CanRedeemLoyaltyPassReward` | world | () → 1 | `0x10296950` | AscSmallApis.cpp:523 `CanRedeemLoyaltyPassReward` |  |
-| `C_CharacterCustomizationUnlocks.GetCurrentOptionInfo` | both | (number) → 0..3 | `0x10330A60` | AscSmallApis.cpp:526 `GetCurrentOptionInfo` | ---- C_CharacterCustomizationUnlocks (handler_GetCurrentOptionInfo / ...): constant in the original ---- |
-| `C_CharacterCustomizationUnlocks.GetFirstLockedRequirement` | both | () → 1 | `0x10330B20` | AscSmallApis.cpp:536 `GetFirstLockedRequirement` |  |
-| `C_CharacterCustomizationUnlocks.HasLockedSelections` | both | () → 1 | `0x10330ED0` | AscSmallApis.cpp:537 `HasLockedSelections` |  |
-| `C_Scenario.GetActiveStage` | world | () → 2 | `0x103073E0` | AscSmallApis.cpp:482 `GetActiveStage` | ---- C_Scenario (FUN_103073e0 .. handler_IsInScenario): constant in the original ---- |
-| `C_Scenario.GetEncounterAtIndex` | world | () → 1 | `0x10307410` | AscSmallApis.cpp:483 `GetEncounterAtIndex` |  |
-| `C_Scenario.GetNumEncounters` | world | () → 1 | `0x10307440` | AscSmallApis.cpp:484 `GetNumEncounters` |  |
-| `C_Scenario.GetScenarioName` | world | () → 1 | `0x10307460` | AscSmallApis.cpp:485 `GetScenarioName` |  |
-| `C_Scenario.IsInScenario` | world | () → 1 | `0x10307480` | AscSmallApis.cpp:486 `IsInScenario` |  |
-| `C_Item.CanBind` | world | (string) → 0..1 | `0x100C71C0` | AscSmallApis.cpp:202 `CanBind` |  |
-| `C_Item.IsBound` | world | (string) → 0..1 | `0x100CAC80` | AscSmallApis.cpp:222 `IsBound` |  |
-| `C_Item.GetScalingLevel` | world | (string) → 0..1 | `0x100CA700` | AscSmallApis.cpp:237 `GetScalingLevel` | FUN_100ca700: the item's addon field 0 (FUN_1027f1f0 -> FUN_102cdbb0). |
-| `C_QuestLog.GetQuestType` | world | (number) → 1 | `0x1021AE60` | AscSmallApis.cpp:255 `GetQuestType` | ---- C_QuestLog ---- FUN_1021ae60: QuestCache (0xC5DA48, 0x67DE90) record +0x50 flags: 0x400000 -> 2, 0x800000 -> 4, else 1. |
-| `C_QuestLog.GetUnitQuestInfo` | world | () → 1..3 | `0x1021AC30` | AscSmallApis.cpp:393 `GetUnitQuestInfo` | FUN_1021ac30: (unit token). A unit with a quest-giver state (+0x90): its name ("unavailable" 1, "trivial" 2, "incomplete" 5, "handin" 6/9/10, "pickup" 8, else ""), -1, and the string at (+0x8C)->+0x2C +0x3C. Otherwise its creature record's +0x6C entry against the quest log: "objective" or "collect" and the quest id. Else nil. |
-| `C_QuestLog.GetZoneStoryInfo` | world | (number) → 2 | `0x1021AF00` | AscSmallApis.cpp:451 `GetZoneStoryInfo` | FUN_1021af00: the player's race (UNIT_FIELD_BYTES_0 byte 0) -> ChrRaces (client 0xAD3428) +0x1C: 1 -> 3, 7 -> 2, else 0. First ZoneStory row (min <= id < max -- the max id is never visited) with +0xC == zone and +4 in {0, that value}: +8, +0x10. |
-| `C_EquipmentSet.PlaceInBank` | both | (number) → 0 | `0x10228520` | AscSmallApis.cpp:547 `PlaceInBank` | C_EquipmentSet.PlaceInBank(index) (0x10228520): luaL_checknumber; below 20, CMSG 0x55E with index - 1 (index 0 wraps). Returns nothing. — sends `0x55E` CMSG_EQUIPMENTSET_ITEM_PLACE_IN_BANK |
+| `C_Sun.SetX` | world | (number) → 0 | `0x1026A540` | AscSmallApis.cpp:51 `SetX` |  |
+| `C_Sun.SetY` | world | (number) → 0 | `0x1026A790` | AscSmallApis.cpp:52 `SetY` |  |
+| `C_Sun.SetZ` | world | (number) → 0 | `0x1026A9E0` | AscSmallApis.cpp:53 `SetZ` |  |
+| `C_CVar.GetCVarBitfield` | both | (string, number) → 1 | `0x10114940` | AscSmallApis.cpp:58 `GetCVarBitfield` |  |
+| `C_CVar.SetCVarBitfield` | both | (string, number, bool) → 1 | `0x10114A50` | AscSmallApis.cpp:73 `SetCVarBitfield` |  |
+| `C_CVar.SetCVarSave` | both | (string, bool) → 0 | `0x10114B60` | AscSmallApis.cpp:88 `SetCVarSave` | CVar +0x1C bit 0x80 = "do not save". |
+| `C_Chat.AcknowledgeChatInfraction` | world | () → 1 | `0x101151C0` | AscSmallApis.cpp:124 `AcknowledgeChatInfraction` | Returns 1 with nothing pushed, as the original does. — sends `0x6E4` CMSG_CHAT_INFRACTION_ACKNOWLEDGE |
+| `C_Chat.GetChatInfraction` | world | () → 1..3 | `0x10115280` | AscSmallApis.cpp:130 `GetChatInfraction` |  |
+| `C_Chat.HasChatInfraction` | world | () → 1 | `0x101152F0` | AscSmallApis.cpp:143 `HasChatInfraction` |  |
+| `C_Taxi.GetCurrentTaxiNodeID` | world | () → 1 | `0x10217CE0` | AscSmallApis.cpp:153 `GetCurrentTaxiNodeID` | ---- C_Taxi (FUN_10217ce0 / d20 / d90) ---- Client taxi map: current node id 0xC0D7EC; node count 0xC0D7E4; 0x30-byte slots at 0xC0DC38 whose first dword is the TaxiNodes row. |
+| `C_Taxi.GetTaxiNodeID` | world | (number) → 1 | `0x10217D20` | AscSmallApis.cpp:158 `GetTaxiNodeID` |  |
+| `C_Taxi.GetTaxiPathDuration` | world | (number, number) → 0..1 | `0x10217D90` | AscSmallApis.cpp:173 `GetTaxiPathDuration` | TaxiTimes.dbc: +4 from slot, +8 to slot (0-based), +0xC duration. |
+| `C_LoyaltyPass.ClaimRewards` | world | () → 0 | `0x10296970` | AscSmallApis.cpp:520 `ClaimRewards` | sends `0x564` CMSG_LOYALTY_PASS_REDEEM |
+| `C_LoyaltyPass.GetTimeUntilNextReward` | world | () → 1 | `0x10296AE0` | AscSmallApis.cpp:527 `GetTimeUntilNextReward` |  |
+| `C_LoyaltyPass.GetTimeUntilExpiration` | world | () → 1 | `0x10296A60` | AscSmallApis.cpp:533 `GetTimeUntilExpiration` |  |
+| `C_LoyaltyPass.IsLoyaltyPassActive` | world | () → 1 | `0x10296B60` | AscSmallApis.cpp:539 `IsLoyaltyPassActive` |  |
+| `C_LoyaltyPass.IsLoyaltyPassExpired` | world | () → 1 | `0x10296BC0` | AscSmallApis.cpp:540 `IsLoyaltyPassExpired` |  |
+| `C_LoyaltyPass.CanRedeemLoyaltyPassReward` | world | () → 1 | `0x10296950` | AscSmallApis.cpp:541 `CanRedeemLoyaltyPassReward` |  |
+| `C_CharacterCustomizationUnlocks.GetCurrentOptionInfo` | both | (number) → 0..3 | `0x10330A60` | AscSmallApis.cpp:544 `GetCurrentOptionInfo` | ---- C_CharacterCustomizationUnlocks (handler_GetCurrentOptionInfo / ...): constant in the original ---- |
+| `C_CharacterCustomizationUnlocks.GetFirstLockedRequirement` | both | () → 1 | `0x10330B20` | AscSmallApis.cpp:554 `GetFirstLockedRequirement` |  |
+| `C_CharacterCustomizationUnlocks.HasLockedSelections` | both | () → 1 | `0x10330ED0` | AscSmallApis.cpp:555 `HasLockedSelections` |  |
+| `C_Scenario.GetActiveStage` | world | () → 2 | `0x103073E0` | AscSmallApis.cpp:500 `GetActiveStage` | ---- C_Scenario (FUN_103073e0 .. handler_IsInScenario): constant in the original ---- |
+| `C_Scenario.GetEncounterAtIndex` | world | () → 1 | `0x10307410` | AscSmallApis.cpp:501 `GetEncounterAtIndex` |  |
+| `C_Scenario.GetNumEncounters` | world | () → 1 | `0x10307440` | AscSmallApis.cpp:502 `GetNumEncounters` |  |
+| `C_Scenario.GetScenarioName` | world | () → 1 | `0x10307460` | AscSmallApis.cpp:503 `GetScenarioName` |  |
+| `C_Scenario.IsInScenario` | world | () → 1 | `0x10307480` | AscSmallApis.cpp:504 `IsInScenario` |  |
+| `C_Item.CanBind` | world | (string) → 0..1 | `0x100C71C0` | AscSmallApis.cpp:203 `CanBind` |  |
+| `C_Item.IsBound` | world | (string) → 0..1 | `0x100CAC80` | AscSmallApis.cpp:223 `IsBound` |  |
+| `C_Item.GetScalingLevel` | world | (string) → 0..1 | `0x100CA700` | AscSmallApis.cpp:238 `GetScalingLevel` | FUN_100ca700: the item's addon field 0 (FUN_1027f1f0 -> FUN_102cdbb0). |
+| `C_QuestLog.GetQuestType` | world | (number) → 1 | `0x1021AE60` | AscSmallApis.cpp:256 `GetQuestType` | ---- C_QuestLog ---- FUN_1021ae60: QuestCache (0xC5DA48, 0x67DE90) record +0x50 flags: 0x400000 -> 2, 0x800000 -> 4, else 1. |
+| `C_QuestLog.GetUnitQuestInfo` | world | () → 1..3 | `0x1021AC30` | AscSmallApis.cpp:411 `GetUnitQuestInfo` | FUN_1021ac30: (unit token). A unit with a quest-giver state (+0x90): its name ("unavailable" 1, "trivial" 2, "incomplete" 5, "handin" 6/9/10, "pickup" 8, else ""), -1, and the string at (+0x8C)->+0x2C +0x3C. Otherwise its creature record's +0x6C entry against the quest log: "objective" or "collect" and the quest id. Else nil. |
+| `C_QuestLog.GetZoneStoryInfo` | world | (number) → 2 | `0x1021AF00` | AscSmallApis.cpp:469 `GetZoneStoryInfo` | FUN_1021af00: the player's race (UNIT_FIELD_BYTES_0 byte 0) -> ChrRaces (client 0xAD3428) +0x1C: 1 -> 3, 7 -> 2, else 0. First ZoneStory row (min <= id < max -- the max id is never visited) with +0xC == zone and +4 in {0, that value}: +8, +0x10. |
+| `C_EquipmentSet.PlaceInBank` | both | (number) → 0 | `0x10228520` | AscSmallApis.cpp:565 `PlaceInBank` | C_EquipmentSet.PlaceInBank(index) (0x10228520): luaL_checknumber; below 20, CMSG 0x55E with index - 1 (index 0 wraps). Returns nothing. — sends `0x55E` CMSG_EQUIPMENTSET_ITEM_PLACE_IN_BANK |
 
 **Server packets handled**
 
