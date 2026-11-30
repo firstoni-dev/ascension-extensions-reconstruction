@@ -1,8 +1,10 @@
 // More GLOBAL bindings, each from its decompile (ghidra-ext/out/bindings/<Name>.c): request senders.
 #include <Ascension/AscBindings.hpp>
-#include <Ascension/AscScript.hpp>
-#include <string>
+#include <Ascension/AscClientOptions.hpp>
 #include <Ascension/AscDatabaseUrl.hpp>
+#include <Ascension/AscScript.hpp>
+#include <Client/CVar.hpp>
+#include <string>
 
 using namespace AscScript;
 
@@ -79,17 +81,22 @@ namespace
         return 0;
     }
 
-    // FUN_10a4ebc0 / FUN_10a4ece0 / FUN_10a4ee00: a fixed site + the argument, opened by 0x86B790.
+    // FUN_10a4ece0 / FUN_10a4ee00: a fixed site + the argument, opened by 0x86B790 (FUN_10a4ebc0, the database
+    // site, did the same until it diverged: OpenAscensionDBURL below).
     int OpenUrl(lua_State* L, const char* base)
     {
         const std::string url = std::string(base) + CheckString(L, 1);
         reinterpret_cast<void(__cdecl*)(const char*)>(0x86B790)(url.c_str());
         return 0;
     }
+    // Not the original: see AscDatabaseUrl.hpp. The site comes from the ascensionDatabaseURL CVar (string
+    // value at +0x28); before world CVar registration, or if the value is unusable, the default site.
     int OpenAscensionDBURL(lua_State* L)
     {
+        const uint8_t* cvar = reinterpret_cast<const uint8_t*>(CVar::Lookup(AscDatabaseUrl::kCVar));
+        const char* configured = cvar ? *reinterpret_cast<const char* const*>(cvar + 0x28) : nullptr;
         std::string url;
-        if (!AscDatabaseUrl::Build(CheckString(L, 1), url))
+        if (!AscDatabaseUrl::Build(AscDatabaseUrl::Base(configured), CheckString(L, 1), url))
             return 0;
         reinterpret_cast<void(__cdecl*)(const char*)>(0x86B790)(url.c_str());
         return 0;
@@ -112,5 +119,8 @@ namespace
         {nullptr, "SendDraftModeSpellSelection", SendDraftModeSpellSelection},
         {nullptr, "SendDraftSkip", SendDraftSkip},
     };
-    AscBindings::Module s_module(kBindings, sizeof(kBindings) / sizeof(kBindings[0]));
+    // Not the original: the database site setting (flags 1 = saved to Config.wtf, category 4).
+    void Init() { AscClientOptions::QueueWorldCVar({AscDatabaseUrl::kCVar, AscDatabaseUrl::kDefaultBase, 1, 4, nullptr}); }
+
+    AscBindings::Module s_module(kBindings, sizeof(kBindings) / sizeof(kBindings[0]), &Init);
 }
