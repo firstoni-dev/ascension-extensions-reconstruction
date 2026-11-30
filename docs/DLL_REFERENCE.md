@@ -4445,14 +4445,14 @@ The client-DBC SMSG_PATCH_* handlers of the original's installer FUN_10228d30 / 
 
 `src/Ascension/AscClientGuards.cpp`
 
-Two small client guards from the original's init. FUN_10a4c0c0: NOPs the 11 bytes at 0x68E4AD (`mov eax,[ebp+8] / push eax / mov ecx,esi / call 0x682D00`). Registered by FUN_10a60cd0 in the after-0x52A980 list (AscRuntime::OnAfter52A980), and applied by the memory guard FUN_10a3abd0 (after every 0x403340, AscRuntime::OnAfter403340) once the process working set exceeds 3200 MB -- which also sets the client byte 0xBD0791 (DAT_10BCC8EC), the one the target-change hook checks. 0x8540D0 -> FUN_10296fd0 (hook object 0x10BCB928): the client's `string` library registration is replaced by one with an extra function, string.toboolean (FUN_10297280); the client's own luaL_register at 0x8540D7 is NOPed (19 bytes) before the original runs.
+Two small client guards from the original's init. FUN_10a4c0c0: NOPs the 11 bytes at 0x68E4AD (`mov eax,[ebp+8] / push eax / mov ecx,esi / call 0x682D00`). Registered by FUN_10a60cd0 in the after-0x52A980 list (AscRuntime::OnAfter52A980), and applied by the memory guard FUN_10a3abd0 (after 0x403340, AscRuntime::OnAfter403340). Divergence from the genuine DLL: the original queried K32GetProcessMemoryInfo every frame and immediately forced a UI reload (*0xBD0791 = 1) plus re-patched 0x68E4AD on every frame whenever WorkingSetSize exceeded 3200 MB (0xC80), which caused unnecessary reloads and reload loops. Here we poll at most every 2 s while in-world (0xBD0792 != 0; glue screens are skipped), patch 0x68E4AD once, run Lua GC (30 s cooldown) when free 32-bit virtual address space drops below 384 MB, and only trigger an emergency reload (120 s cooldown) if free virtual address space remains below 256 MB after reclamation. 0x8540D0 -> FUN_10296fd0 (hook object 0x10BCB928): the client's `string` library registration is replaced by one with an extra function, string.toboolean (FUN_10297280); the client's own luaL_register at 0x8540D7 is NOPed (19 bytes) before the original runs.
 
 **Client hooks**
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x68E4AD` | marker | 35 | } |
-| `0x8540D0` | Detour | 92 |  |
+| `0x68E4AD` | marker | 53 | g_patched68E4AD = true; |
+| `0x8540D0` | Detour | 136 |  |
 
 ### AscClientOptions
 
