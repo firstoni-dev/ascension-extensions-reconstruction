@@ -6,9 +6,10 @@
 //     Divergence from the genuine DLL: the original queried K32GetProcessMemoryInfo every frame and
 //     immediately forced a UI reload (*0xBD0791 = 1) plus re-patched 0x68E4AD on every frame whenever
 //     WorkingSetSize exceeded 3200 MB (0xC80), which caused unnecessary reloads and reload loops.
-//     Here we poll at most every 2 s, patch 0x68E4AD once, run Lua GC + heap compaction + working-set trim
-//     first (30 s cooldown), and only trigger an emergency reload (120 s cooldown) if free 32-bit virtual
-//     address space remains below 256 MB after reclamation.
+//     Here we poll at most every 2 s while in-world (0xBD0792 != 0; glue screens are skipped), patch
+//     0x68E4AD once, run Lua GC (30 s cooldown) when free 32-bit virtual address space drops below 384 MB,
+//     and only trigger an emergency reload (120 s cooldown) if free virtual address space remains below
+//     256 MB after reclamation.
 //   0x8540D0 -> FUN_10296fd0 (hook object 0x10BCB928): the client's `string` library registration is
 //     replaced by one with an extra function, string.toboolean (FUN_10297280); the client's own
 //     luaL_register at 0x8540D7 is NOPed (19 bytes) before the original runs.
@@ -18,15 +19,13 @@
 #include <cstdint>
 #include <cstring>
 #include <windows.h>
-#include <psapi.h>
 
 namespace
 {
     constexpr ULONGLONG kPollIntervalMs = 2000;
     constexpr ULONGLONG kReclaimCooldownMs = 30000;
     constexpr ULONGLONG kReloadCooldownMs = 120000;
-    constexpr SIZE_T kSoftWorkingSetLimitMB = 0xC80;           // 3200 MB
-    constexpr DWORDLONG kSoftAvailVirtualBytes = 384ULL << 20; // 384 MB free VA
+    constexpr DWORDLONG kSoftAvailVirtualBytes = 384ULL << 20;      // 384 MB free VA
     constexpr DWORDLONG kEmergencyAvailVirtualBytes = 256ULL << 20; // 256 MB free VA
 
     bool g_patched68E4AD = false;
@@ -55,7 +54,7 @@ namespace
             g_patched68E4AD = true;
     }
 
-    void MemoryGuard()   // FUN_10a3abd0 (optimized: throttled + soft reclaim before emergency reload)
+    void MemoryGuard()   // FUN_10a3abd0 (optimized: throttled + VA-based Lua GC before emergency reload)
     {
         if (*reinterpret_cast<const uint8_t*>(0xBD0792) == 0 || *reinterpret_cast<const uint8_t*>(0xBD0791) != 0)
             return;
@@ -65,30 +64,23 @@ namespace
             return;
         g_lastCheckMs = now;
 
-        const HANDLE self = GetCurrentProcess();
-        PROCESS_MEMORY_COUNTERS pmc = {};
-        if (!K32GetProcessMemoryInfo(self, &pmc, sizeof(pmc)))
-            return;
-
         MEMORYSTATUSEX ms = {};
         ms.dwLength = sizeof(ms);
-        const bool hasVirtual = GlobalMemoryStatusEx(&ms) != 0;
-
-        const bool highWorkingSet = (pmc.WorkingSetSize >> 20) > kSoftWorkingSetLimitMB;
-        const bool lowVirtual = hasVirtual && ms.ullAvailVirtual < kSoftAvailVirtualBytes;
-        if (!highWorkingSet && !lowVirtual)
+        if (!GlobalMemoryStatusEx(&ms) || ms.ullAvailVirtual >= kSoftAvailVirtualBytes)
             return;
 
         if (g_lastReclaimMs == 0 || now - g_lastReclaimMs >= kReclaimCooldownMs)
         {
             g_lastReclaimMs = now;
             if (AscLua::GetState() != nullptr)
+            {
                 AscLua::Execute("collectgarbage('collect')", "MemoryGuard", nullptr);
-            HeapCompact(GetProcessHeap(), 0);
-            SetProcessWorkingSetSize(self, static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+                if (!GlobalMemoryStatusEx(&ms))
+                    return;
+            }
         }
 
-        if (hasVirtual && GlobalMemoryStatusEx(&ms) && ms.ullAvailVirtual < kEmergencyAvailVirtualBytes)
+        if (ms.ullAvailVirtual < kEmergencyAvailVirtualBytes)
         {
             if (g_lastReloadMs == 0 || now - g_lastReloadMs >= kReloadCooldownMs)
             {
