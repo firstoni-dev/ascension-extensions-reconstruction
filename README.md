@@ -23,6 +23,17 @@ packets and fires events.
 
 ## Deliberate differences from the genuine DLL
 
+- **Memory guard above 3.2 GB.** The genuine DLL's `MemoryGuard` (`FUN_10a3abd0`, `src/Ascension/AscClientGuards.cpp`)
+  called `K32GetProcessMemoryInfo` on every frame and immediately forced a UI reload (`*0xBD0791 = 1`) and
+  re-patched `0x68E4AD` whenever `WorkingSetSize` exceeded 3200 MB (`0xC80`), causing unnecessary reloads and
+  reload loops. It now polls at most once every 2 s while in-world (`0xBD0792 != 0`, so it no longer runs at the
+  glue screens where the original did), patches `0x68E4AD` once, runs Lua garbage collection (30 s cooldown) when
+  free 32-bit virtual address space drops below 384 MB, and only forces an emergency reload (120 s cooldown) if
+  free virtual address space remains below 256 MB after reclamation.
+- **Sound restart after DBC patches.** The genuine DLL restarts the sound system (`0x4C6230(1)`, `Sleep(200)`,
+  `0x4C82E0(1)`) once per overwritten SpellVisualKit row (SMSG `0x92D`) and per SoundEntries row (`0x98A` /
+  `0x98B`). A burst of such rows at world entry froze the client for seconds; the restart now runs once, 500 ms
+  after the last request (`src/Ascension/AscClientDbcPatch.cpp`, `RequestSoundRestart`).
 - **Logon protocol.** The genuine DLL hooks `0x8CCE00`, `0x9A83E0` and `0x9A88C0` to replace SRP6 with
   Ascension's own logon protocol. **Not installed by default** -- the client authenticates with stock SRP6
   against an AzerothCore authserver. A native reconstruction of the protocol (X25519 / ChaCha20 /

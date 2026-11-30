@@ -2,9 +2,14 @@
 //
 //   FUN_10a4c0c0: NOPs the 11 bytes at 0x68E4AD (`mov eax,[ebp+8] / push eax / mov ecx,esi / call 0x682D00`).
 //     Registered by FUN_10a60cd0 in the after-0x52A980 list (AscRuntime::OnAfter52A980), and applied by the
-//     memory guard FUN_10a3abd0 (after every 0x403340, AscRuntime::OnAfter403340) once the process working
-//     set exceeds 3200 MB -- which also sets the client byte 0xBD0791 (DAT_10BCC8EC), the one the
-//     target-change hook checks.
+//     memory guard FUN_10a3abd0 (after 0x403340, AscRuntime::OnAfter403340).
+//     Divergence from the genuine DLL: the original queried K32GetProcessMemoryInfo every frame and
+//     immediately forced a UI reload (*0xBD0791 = 1) plus re-patched 0x68E4AD on every frame whenever
+//     WorkingSetSize exceeded 3200 MB (0xC80), which caused unnecessary reloads and reload loops.
+//     Here we poll at most every 2 s while in-world (0xBD0792 != 0; glue screens are skipped), patch
+//     0x68E4AD once, run Lua GC (30 s cooldown) when free 32-bit virtual address space drops below 384 MB,
+//     and only trigger an emergency reload (120 s cooldown) if free virtual address space remains below
+//     256 MB after reclamation.
 //   0x8540D0 -> FUN_10296fd0 (hook object 0x10BCB928): the client's `string` library registration is
 //     replaced by one with an extra function, string.toboolean (FUN_10297280); the client's own
 //     luaL_register at 0x8540D7 is NOPed (19 bytes) before the original runs.
@@ -14,36 +19,75 @@
 #include <cstdint>
 #include <cstring>
 #include <windows.h>
-#include <psapi.h>
 
 namespace
 {
-    void WriteCode(uint32_t at, const void* bytes, size_t n)
+    constexpr ULONGLONG kPollIntervalMs = 2000;
+    constexpr ULONGLONG kReclaimCooldownMs = 30000;
+    constexpr ULONGLONG kReloadCooldownMs = 120000;
+    constexpr DWORDLONG kSoftAvailVirtualBytes = 384ULL << 20;      // 384 MB free VA
+    constexpr DWORDLONG kEmergencyAvailVirtualBytes = 256ULL << 20; // 256 MB free VA
+
+    bool g_patched68E4AD = false;
+    ULONGLONG g_lastCheckMs = 0;
+    ULONGLONG g_lastReclaimMs = 0;
+    ULONGLONG g_lastReloadMs = 0;
+
+    bool WriteCode(uint32_t at, const void* bytes, size_t n)
     {
         DWORD old;
         if (!VirtualProtect(reinterpret_cast<void*>(at), n, PAGE_EXECUTE_READWRITE, &old))
-            return;
+            return false;
         memcpy(reinterpret_cast<void*>(at), bytes, n);
         VirtualProtect(reinterpret_cast<void*>(at), n, old, &old);
         FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(at), n);
+        return true;
     }
 
     void SkipCall68E4AD()   // FUN_10a4c0c0
     {
+        if (g_patched68E4AD)
+            return;
         uint8_t nops[11];
         memset(nops, 0x90, sizeof(nops));
-        WriteCode(0x68E4AD, nops, sizeof(nops));   // HOOKED 0x68E4AD
+        if (WriteCode(0x68E4AD, nops, sizeof(nops)))   // HOOKED 0x68E4AD
+            g_patched68E4AD = true;
     }
 
-    void MemoryGuard()   // FUN_10a3abd0
+    void MemoryGuard()   // FUN_10a3abd0 (optimized: throttled + VA-based Lua GC before emergency reload)
     {
-        PROCESS_MEMORY_COUNTERS pmc = {};
-        if (!K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, 0x28))
+        if (*reinterpret_cast<const uint8_t*>(0xBD0792) == 0 || *reinterpret_cast<const uint8_t*>(0xBD0791) != 0)
             return;
-        if ((pmc.WorkingSetSize >> 20) > 0xC80)
+
+        const ULONGLONG now = GetTickCount64();
+        if (g_lastCheckMs != 0 && now - g_lastCheckMs < kPollIntervalMs)
+            return;
+        g_lastCheckMs = now;
+
+        MEMORYSTATUSEX ms = {};
+        ms.dwLength = sizeof(ms);
+        if (!GlobalMemoryStatusEx(&ms) || ms.ullAvailVirtual >= kSoftAvailVirtualBytes)
+            return;
+
+        if (g_lastReclaimMs == 0 || now - g_lastReclaimMs >= kReclaimCooldownMs)
         {
-            SkipCall68E4AD();
-            *reinterpret_cast<uint8_t*>(0xBD0791) = 1;
+            g_lastReclaimMs = now;
+            if (AscLua::GetState() != nullptr)
+            {
+                AscLua::Execute("collectgarbage('collect')", "MemoryGuard", nullptr);
+                if (!GlobalMemoryStatusEx(&ms))
+                    return;
+            }
+        }
+
+        if (ms.ullAvailVirtual < kEmergencyAvailVirtualBytes)
+        {
+            if (g_lastReloadMs == 0 || now - g_lastReloadMs >= kReloadCooldownMs)
+            {
+                g_lastReloadMs = now;
+                SkipCall68E4AD();
+                *reinterpret_cast<uint8_t*>(0xBD0791) = 1;
+            }
         }
     }
 
