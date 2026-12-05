@@ -18,6 +18,7 @@
 //   0x6F1490  FUN_102b9c00  per-frame step: the player's forces, then every other forced unit
 // The reset FUN_102b8f70 also runs on leaving the world, before 0x528F00 and after 0x402910.
 #include <Ascension/AscBindings.hpp>
+#include <Ascension/AscMovementGuard.hpp>
 #include <Ascension/AscRuntime.hpp>
 #include <Ascension/AscScript.hpp>
 #include <Client/CDataStore.hpp>
@@ -578,7 +579,7 @@ namespace
         }
     }
 
-    int __cdecl Hook6F1490()   // FUN_102b9c00
+    int Step6F1490()   // FUN_102b9c00
     {
         const int r = Original6F1490();
         const int32_t now = Now();
@@ -676,6 +677,16 @@ namespace
         return r;
     }
 
+    // Not in the genuine DLL: the whole step is bracketed for AscMovementGuard -- the client and these forces
+    // move the player here, so a change made in it is not a tamper.
+    int __cdecl Hook6F1490()
+    {
+        AscMovementGuard::Begin();
+        const int r = Step6F1490();
+        AscMovementGuard::End(-1);
+        return r;
+    }
+
     void Init()   // FUN_102b9830
     {
         AscRuntime::OnLeaveWorld(Reset);
@@ -694,16 +705,4 @@ namespace
     }
 
     AscBindings::Module s_module(nullptr, 0, &Init);
-}
-
-// Not in the genuine DLL: the summed magnitude (yards per second) of the forces on the active player, for
-// AscMovementGuard's allowed distance.
-float AscMovementForce_PlayerSpeed()
-{
-    const auto it = g_forces.find(PlayerGuid());
-    float sum = 0.0f;
-    if (it != g_forces.end())
-        for (const auto& f : it->second)
-            sum += fabsf(f.second.magnitude);
-    return sum;
 }

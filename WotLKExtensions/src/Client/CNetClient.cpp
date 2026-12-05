@@ -53,9 +53,9 @@ namespace
         if (opcode < 0x55F)
         {
             store->m_read = 0;
-            AscMovementGuard::PacketBegin();   // not in the original: server moves are not reported
+            AscMovementGuard::Begin();   // not in the original: server moves are not reported
             const int r = g_process(net, edx, a2, store, a4);
-            AscMovementGuard::PacketEnd(opcode);
+            AscMovementGuard::End(opcode);
             AscProfiler::Handled(opcode, start);
             return r;
         }
@@ -66,10 +66,10 @@ namespace
             AscProfiler::Unhandled(opcode);   // "Unhandled packet: %s (%u)", and nothing read
             return 1;
         }
-        AscMovementGuard::PacketBegin();
+        AscMovementGuard::Begin();
         const int r = reinterpret_cast<int(__cdecl*)(void*, uint32_t, uint32_t, CDataStore*)>(it->second.m_handler)(
             it->second.m_param, static_cast<uint32_t>(opcode), a2, store);
-        AscMovementGuard::PacketEnd(opcode);
+        AscMovementGuard::End(opcode);
         AscProfiler::Handled(opcode, start);
         return r;
     }

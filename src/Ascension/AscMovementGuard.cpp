@@ -11,28 +11,30 @@
 //      A call whose return address is neither in Ascension.exe (0x400000..0xDFCBFF) nor in this DLL is
 //      reported with the opcode and the caller's module. AscMovementForce's own heartbeats are not.
 //
-// 2. "Teleport" -- a position jump no movement could make, whoever wrote it. Memory-editor tables (Cheat
-//    Engine / Devil Engine) write x, y, z into the movement block and let the client's own next heartbeat
-//    carry it, so nothing external is ever called. Checked after every world render (after 0x4F6F90) and
-//    before every received packet:
-//      position   world position (vtable +0x2C) off a transport; the movement block's raw +0x10 (relative
-//                 to the transport) while MOVEMENTFLAG_ONTRANSPORT (0x200 in +0x44) is set
-//      speed      the largest of the movement block's speeds (+0x90 walk, +0x94 run, +0x98 run back, +0x9C
-//                 swim, +0xA0 swim back, +0xA4 flight, +0xA8 flight back, as CMovement::CalcCurrentSpeed
-//                 0x987570 reads them), the active spline's (+0xBC: length +0x38 / duration ms +0x2C *
-//                 1000), at least 60 yd/s while falling (0x3000 in +0x44), plus AscMovementForce's forces
-//      allowed    since the last check: 2 x speed x elapsed + 5 yd; since the start of the current 1 s
-//                 window: 2 x the window's top speed x elapsed + 10 yd. Either exceeded is a report.
-//    The client's own changes are taken as legitimate, never checked:
-//      - any move made while it processes a received packet (bracketed by ProcessMessageDetour);
+// 2. "Teleport" -- the player's position changed where the client never moves it. Memory-editor tables
+//    write x, y, z into the movement block and let the client's own next heartbeat carry it, so nothing
+//    external is ever called. The client moves the player in two places only, both bracketed by
+//    AscMovementGuard::Begin / End:
+//      - while it processes a received packet (CNetClient.cpp, ProcessMessageDetour): teleports, splines
+//        (taxi, charge, jump), knockbacks, transports and vehicles from the server;
+//      - in its per-frame movement step 0x6F1490 (AscMovementForce's Hook6F1490): transports
+//        (MovementMoveTransports 0x74B6E0, elevators included), CMovement::MoveUnit 0x6F09F0 (input,
+//        falling, splines), the active player 0x721B90, then AscMovementForce's forces.
+//    The movement block's raw position (+0x10; relative to the transport while one is set) is recorded at
+//    the end of each bracket and compared at the start of the next and after each world render (after
+//    0x4F6F90). A change of more than 5 yd in between is reported; a smaller one is accepted. No speed is
+//    modelled, so flight paths, elevators and speed effects cannot trip it.
+//    Taken as legitimate, never reported:
+//      - a new active player, a new map (0xADFBC4), or a new transport GUID (+0x08 / +0x0C). The client
+//        keeps the transport only there -- it never sets MOVEMENTFLAG_ONTRANSPORT (0x200) in +0x44 -- and
+//        game-object code attaches / detaches elevators outside the step (0x6F0C70 / 0x74B750 from
+//        0x70FFD0, 0x710460, 0x7125F0), converting the raw position between world and transport space;
 //      - after SMSG_NEW_WORLD (0x3E) / SMSG_TRANSFER_PENDING (0x3F) (60 s) or MSG_MOVE_TELEPORT (0xC5) /
 //        MSG_MOVE_TELEPORT_ACK (0xC7) / SMSG_LOGIN_VERIFY_WORLD (0x236) (3 s) that did not move the player
-//        itself, the first move of more than a yard (the landing);
-//      - a new active player, a new map (0xADFBC4), getting on or off a transport, a spline of zero
-//        duration.
+//        while processed, the first move of more than a yard (the landing, applied later).
 //
-// Neither report can see a hack that patches this module out; the server's own distance-versus-speed
-// check (positions it receives against the teleports it issued) remains the authority.
+// Neither report can see a hack that patches this module out, or one that moves the player from inside
+// the brackets; the server's own distance-versus-speed check remains the authority.
 #include <Ascension/AscBindings.hpp>
 #include <Ascension/AscMovementGuard.hpp>
 #include <Ascension/AscRuntime.hpp>
@@ -46,7 +48,6 @@
 #include <cstring>
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
-float AscMovementForce_PlayerSpeed();   // AscMovementForce.cpp
 
 namespace
 {
@@ -128,18 +129,15 @@ namespace
         return g_71F0C0(unit, edx, time, opcode, value, a, b, c, d);
     }
 
-    // ---- 2. position jumps ---------------------------------------------------------------------------------
-    const uint32_t kOnTransport = 0x200, kFalling = 0x3000;
-    const float kFallSpeed = 60.0f, kSpeedFactor = 2.0f, kFrameSlack = 5.0f, kWindowSlack = 10.0f;
-    const uint32_t kWindowMs = 1000;
+    // ---- 2. position changes outside the client's movement code ------------------------------------------
+    const float kReportDistance = 5.0f;
 
     struct Sample
     {
         uint8_t* player = nullptr;
         uint32_t map = 0;
-        bool onTransport = false;
+        uint64_t transport = 0;
         float pos[3] = {0.0f, 0.0f, 0.0f};
-        float speed = 0.0f;   // yards per second; INFINITY for a zero-duration spline
     };
 
     bool Take(Sample& s)
@@ -150,26 +148,9 @@ namespace
         const uint8_t* m = *reinterpret_cast<uint8_t* const*>(s.player + 0xD8);
         if (!m)
             return false;
-        const uint32_t flags = *reinterpret_cast<const uint32_t*>(m + 0x44);
         s.map = *reinterpret_cast<const uint32_t*>(0xADFBC4);
-        s.onTransport = (flags & kOnTransport) != 0;
-        if (s.onTransport)
-            memcpy(s.pos, m + 0x10, sizeof(s.pos));
-        else
-            reinterpret_cast<void(__thiscall*)(uint8_t*, float*)>((*reinterpret_cast<void***>(s.player))[0x2C / 4])(s.player, s.pos);
-
-        float v = 0.0f;
-        for (uint32_t off = 0x90; off <= 0xA8; off += 4)
-            v = (std::max)(v, *reinterpret_cast<const float*>(m + off));
-        if (flags & kFalling)
-            v = (std::max)(v, kFallSpeed);
-        if (const uint8_t* spline = *reinterpret_cast<const uint8_t* const*>(m + 0xBC))
-        {
-            const uint32_t ms = *reinterpret_cast<const uint32_t*>(spline + 0x2C);
-            const float length = *reinterpret_cast<const float*>(spline + 0x38);
-            v = ms ? (std::max)(v, length / static_cast<float>(ms) * 1000.0f) : INFINITY;
-        }
-        s.speed = v + AscMovementForce_PlayerSpeed();
+        s.transport = *reinterpret_cast<const uint64_t*>(m + 0x08);
+        memcpy(s.pos, m + 0x10, sizeof(s.pos));
         return true;
     }
 
@@ -180,37 +161,19 @@ namespace
     }
 
     bool g_valid = false;
-    Sample g_last;                    // the last check
-    uint32_t g_lastTime = 0;
-    float g_windowPos[3];             // the start of the current window
-    uint32_t g_windowTime = 0;
-    float g_windowSpeed = 0.0f;       // its top speed so far
+    Sample g_legit;                   // where the client's own code last left the player
+    float g_beginPos[3];              // at the start of the open bracket
     uint32_t g_pendingUntil = 0;      // a server teleport announced, not landed yet
     float g_pendingPos[3];
-    int g_depth = 0;                  // nested packet processing
+    int g_depth = 0;                  // nested brackets
     Limiter g_jumpLimit;
 
-    void Rebase(const Sample& s, uint32_t now)
+    bool SameState(const Sample& s)
     {
-        g_valid = true;
-        g_last = s;
-        g_lastTime = now;
-        memcpy(g_windowPos, s.pos, sizeof(g_windowPos));
-        g_windowTime = now;
-        g_windowSpeed = s.speed;
+        return g_valid && s.player == g_legit.player && s.map == g_legit.map && s.transport == g_legit.transport;
     }
 
-    void ReportJump(const float* from, const Sample& s, float moved, uint32_t ms, float allowed)
-    {
-        if (!g_jumpLimit.Allow())
-            return;
-        char text[256];
-        snprintf(text, sizeof(text),
-                 "Position jump of %.1f yd in %u ms (allowed %.1f) on map %u%s: (%.1f, %.1f, %.1f) -> (%.1f, %.1f, %.1f). Hacker/botter.",
-                 moved, ms, allowed, s.map, s.onTransport ? " on a transport" : "", from[0], from[1], from[2], s.pos[0], s.pos[1], s.pos[2]);
-        Report("Teleport", text);
-    }
-
+    // Compare against the last legitimate position; afterwards the current one is the reference.
     void Check()
     {
         Sample s;
@@ -219,52 +182,35 @@ namespace
             g_valid = false;
             return;
         }
-        const uint32_t now = Now();
-        if (!g_valid || s.player != g_last.player || s.map != g_last.map || s.onTransport != g_last.onTransport ||
-            !std::isfinite(s.speed) || !std::isfinite(g_last.speed))
+        if (SameState(s))
         {
-            Rebase(s, now);
-            return;
+            if (g_pendingUntil)
+            {
+                if (static_cast<int32_t>(Now() - g_pendingUntil) >= 0 || Distance(s.pos, g_pendingPos) > 1.0f)
+                    g_pendingUntil = 0;   // landed (or gave up waiting)
+            }
+            else
+            {
+                const float moved = Distance(s.pos, g_legit.pos);
+                if (moved > kReportDistance && g_jumpLimit.Allow())
+                {
+                    char text[256];
+                    snprintf(text, sizeof(text),
+                             "Position changed by %.1f yd outside the client's movement code on map %u%s: "
+                             "(%.1f, %.1f, %.1f) -> (%.1f, %.1f, %.1f). Hacker/botter.",
+                             moved, s.map, s.transport ? " on a transport" : "", g_legit.pos[0], g_legit.pos[1],
+                             g_legit.pos[2], s.pos[0], s.pos[1], s.pos[2]);
+                    Report("Teleport", text);
+                }
+            }
         }
-        if (g_pendingUntil)
-        {
-            if (static_cast<int32_t>(now - g_pendingUntil) >= 0 || Distance(s.pos, g_pendingPos) > 1.0f)
-                g_pendingUntil = 0;   // landed (or gave up waiting)
-            Rebase(s, now);
-            return;
-        }
-
-        const float speed = (std::max)(s.speed, g_last.speed);
-        g_windowSpeed = (std::max)(g_windowSpeed, speed);
-        const uint32_t frameMs = now - g_lastTime, windowMs = now - g_windowTime;
-        const float frameMoved = Distance(s.pos, g_last.pos), windowMoved = Distance(s.pos, g_windowPos);
-        const float frameAllowed = kSpeedFactor * speed * static_cast<float>(frameMs) / 1000.0f + kFrameSlack;
-        const float windowAllowed = kSpeedFactor * g_windowSpeed * static_cast<float>(windowMs) / 1000.0f + kWindowSlack;
-        if (frameMoved > frameAllowed)
-        {
-            ReportJump(g_last.pos, s, frameMoved, frameMs, frameAllowed);
-            Rebase(s, now);
-            return;
-        }
-        if (windowMoved > windowAllowed)
-        {
-            ReportJump(g_windowPos, s, windowMoved, windowMs, windowAllowed);
-            Rebase(s, now);
-            return;
-        }
-        g_last = s;
-        g_lastTime = now;
-        if (windowMs >= kWindowMs)
-        {
-            memcpy(g_windowPos, s.pos, sizeof(g_windowPos));
-            g_windowTime = now;
-            g_windowSpeed = s.speed;
-        }
+        g_valid = true;
+        g_legit = s;
     }
 
     void OnFrame()   // after 0x4F6F90
     {
-        if (g_depth == 0)
+        if (g_installed && g_depth == 0)
             Check();
     }
 
@@ -289,13 +235,15 @@ namespace
     AscBindings::Module s_module(nullptr, 0, &Init);
 }
 
-void AscMovementGuard::PacketBegin()
+void AscMovementGuard::Begin()
 {
-    if (g_installed && g_depth++ == 0)
-        Check();   // a jump made before this packet is still ours to report
+    if (!g_installed || g_depth++ != 0)
+        return;
+    Check();   // a change made since the last bracket is not the client's
+    memcpy(g_beginPos, g_legit.pos, sizeof(g_beginPos));
 }
 
-void AscMovementGuard::PacketEnd(int32_t opcode)
+void AscMovementGuard::End(int32_t opcode)
 {
     if (!g_installed || g_depth == 0 || --g_depth != 0)
         return;
@@ -305,19 +253,18 @@ void AscMovementGuard::PacketEnd(int32_t opcode)
         g_valid = false;
         return;
     }
-    const uint32_t now = Now();
-    if (!g_valid || s.player != g_last.player || Distance(s.pos, g_last.pos) > 0.001f)
-    {
-        Rebase(s, now);   // whatever the packet did to the player is the server's doing
+    const bool moved = !SameState(s) || Distance(s.pos, g_beginPos) > 0.001f;
+    g_valid = true;
+    g_legit = s;   // whatever the client did in the bracket is its own doing
+    if (moved)
         return;
-    }
     uint32_t wait = 0;
     switch (opcode)
     {
         case 0x3E: case 0x3F: wait = 60000; break;              // SMSG_NEW_WORLD / SMSG_TRANSFER_PENDING
         case 0xC5: case 0xC7: case 0x236: wait = 3000; break;   // MSG_MOVE_TELEPORT(_ACK) / SMSG_LOGIN_VERIFY_WORLD
-        default: return;
+        default: return;                                        // -1: the movement step
     }
-    g_pendingUntil = (now + wait) | 1;   // never 0
+    g_pendingUntil = (Now() + wait) | 1;   // never 0
     memcpy(g_pendingPos, s.pos, sizeof(g_pendingPos));
 }
