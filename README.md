@@ -58,12 +58,12 @@ packets and fires events.
   and `IsOutdoors` ones, each at most once per 10 s (`src/Ascension/AscMovementGuard.cpp`):
   - "SendMovementPacket": a call to `CGUnit_C::SendMovementPacket` (`0x71F0C0`) from outside `Ascension.exe` and
     this DLL, with the opcode and the caller's module. Injected position hacks push a written position this way.
-  - "Teleport": the player's position changed by more than 5 yd outside the client's own movement code, however
+  - "Teleport": the player's position changed by more than 50 yd outside the client's own movement code, however
     it was written (memory-editor tables write the movement block and let the client's own heartbeat send it).
     The client moves the player only while it processes a received packet and in its per-frame movement step
     (`0x6F1490`); both are bracketed (`WotLKExtensions/src/Client/CNetClient.cpp`, `AscMovementForce`'s step
     hook), so flight paths, elevators, transports and speed effects are never reported. A new transport, map or
-    player, and the landing after a server teleport, reset the reference.
+    player, world entry and the landing after a server teleport (Dungeon Finder included) reset the reference.
 - **Interface hot patches.** Not in the genuine DLL. Compiled in only with `-DASCENSION_HOT_PATCH=ON` (see below):
   a supported channel for server-sent interface Lua (SMSG `0x8F0`, with the capability and result packets
   CMSG `0x8F1` / `0x8F2`), and a check that refuses SMSG `0x5BC` challenge requirement-type rows whose formatters

@@ -22,16 +22,21 @@
 //        falling, splines), the active player 0x721B90, then AscMovementForce's forces.
 //    The movement block's raw position (+0x10; relative to the transport while one is set) is recorded at
 //    the end of each bracket and compared at the start of the next and after each world render (after
-//    0x4F6F90). A change of more than 5 yd in between is reported; a smaller one is accepted. No speed is
-//    modelled, so flight paths, elevators and speed effects cannot trip it.
+//    0x4F6F90). A change of more than 50 yd in between is reported; a smaller one is accepted (short fast
+//    abilities -- blinks, charges, leaps -- can outrun any mount). No speed is modelled, so flight paths,
+//    elevators and speed effects cannot trip it.
 //    Taken as legitimate, never reported:
 //      - a new active player, a new map (0xADFBC4), or a new transport GUID (+0x08 / +0x0C). The client
 //        keeps the transport only there -- it never sets MOVEMENTFLAG_ONTRANSPORT (0x200) in +0x44 -- and
 //        game-object code attaches / detaches elevators outside the step (0x6F0C70 / 0x74B750 from
 //        0x70FFD0, 0x710460, 0x7125F0), converting the raw position between world and transport space;
-//      - after SMSG_NEW_WORLD (0x3E) / SMSG_TRANSFER_PENDING (0x3F) (60 s) or MSG_MOVE_TELEPORT (0xC5) /
-//        MSG_MOVE_TELEPORT_ACK (0xC7) / SMSG_LOGIN_VERIFY_WORLD (0x236) (3 s) that did not move the player
-//        while processed, the first move of more than a yard (the landing, applied later).
+//      - after SMSG_NEW_WORLD (0x3E) / SMSG_TRANSFER_PENDING (0x3F) (120 s) or MSG_MOVE_TELEPORT (0xC5) /
+//        MSG_MOVE_TELEPORT_ACK (0xC7) / SMSG_LOGIN_VERIFY_WORLD (0x236) (3 s) that did not place the player
+//        while processed, every change until 2 s after the landing (the first move of more than a yard or
+//        new map / transport / player, applied later -- possibly in several steps). A far teleport
+//        (Dungeon Finder, summons, instance portals) switches the map inside the packet but places the
+//        player after the loading screen, so a map change in the packet still opens the window;
+//      - the same window (120 s) after every world entry (login and each loading screen).
 //
 // Neither report can see a hack that patches this module out, or one that moves the player from inside
 // the brackets; the server's own distance-versus-speed check remains the authority.
@@ -130,7 +135,8 @@ namespace
     }
 
     // ---- 2. position changes outside the client's movement code ------------------------------------------
-    const float kReportDistance = 5.0f;
+    const float kReportDistance = 50.0f;   // short fast abilities (blinks, charges, leaps) stay below it
+    const uint32_t kSettleMs = 2000;
 
     struct Sample
     {
@@ -182,26 +188,34 @@ namespace
             g_valid = false;
             return;
         }
-        if (SameState(s))
+        if (g_pendingUntil)
         {
-            if (g_pendingUntil)
+            // A server teleport is landing: every change is absorbed. The first move of more than a yard (or
+            // any state change) is the landing; the window then stays open 2 s more, as the client may place
+            // the player in several steps while it finishes the load.
+            const uint32_t now = Now();
+            if (static_cast<int32_t>(now - g_pendingUntil) >= 0)
+                g_pendingUntil = 0;
+            else if (!SameState(s) || Distance(s.pos, g_pendingPos) > 1.0f)
             {
-                if (static_cast<int32_t>(Now() - g_pendingUntil) >= 0 || Distance(s.pos, g_pendingPos) > 1.0f)
-                    g_pendingUntil = 0;   // landed (or gave up waiting)
+                const uint32_t settle = (now + kSettleMs) | 1;
+                if (static_cast<int32_t>(settle - g_pendingUntil) < 0)
+                    g_pendingUntil = settle;
+                memcpy(g_pendingPos, s.pos, sizeof(g_pendingPos));
             }
-            else
+        }
+        else if (SameState(s))
+        {
+            const float moved = Distance(s.pos, g_legit.pos);
+            if (moved > kReportDistance && g_jumpLimit.Allow())
             {
-                const float moved = Distance(s.pos, g_legit.pos);
-                if (moved > kReportDistance && g_jumpLimit.Allow())
-                {
-                    char text[256];
-                    snprintf(text, sizeof(text),
-                             "Position changed by %.1f yd outside the client's movement code on map %u%s: "
-                             "(%.1f, %.1f, %.1f) -> (%.1f, %.1f, %.1f). Hacker/botter.",
-                             moved, s.map, s.transport ? " on a transport" : "", g_legit.pos[0], g_legit.pos[1],
-                             g_legit.pos[2], s.pos[0], s.pos[1], s.pos[2]);
-                    Report("Teleport", text);
-                }
+                char text[256];
+                snprintf(text, sizeof(text),
+                         "Position changed by %.1f yd outside the client's movement code on map %u%s: "
+                         "(%.1f, %.1f, %.1f) -> (%.1f, %.1f, %.1f). Hacker/botter.",
+                         moved, s.map, s.transport ? " on a transport" : "", g_legit.pos[0], g_legit.pos[1],
+                         g_legit.pos[2], s.pos[0], s.pos[1], s.pos[2]);
+                Report("Teleport", text);
             }
         }
         g_valid = true;
@@ -214,7 +228,26 @@ namespace
             Check();
     }
 
-    void Reset() { g_valid = false; g_pendingUntil = 0; g_depth = 0; }
+    // A server teleport is about to place the player: absorb changes until it has landed (see Check).
+    void ArmLanding(uint32_t ms, const float* from)
+    {
+        g_pendingUntil = (Now() + ms) | 1;   // never 0
+        memcpy(g_pendingPos, from, sizeof(g_pendingPos));
+    }
+
+    void OnLeave() { g_valid = false; g_pendingUntil = 0; g_depth = 0; }
+
+    // Every world entry (login and each loading screen) is followed by the client placing the player, which
+    // may happen after these callbacks and outside every bracket.
+    void OnEnter()
+    {
+        Sample s;
+        const bool have = Take(s);
+        g_valid = have;
+        if (have)
+            g_legit = s;
+        ArmLanding(120000, have ? s.pos : g_legit.pos);
+    }
 
     void Init()
     {
@@ -227,8 +260,9 @@ namespace
         FindSelf();
         g_71F0C0 = reinterpret_cast<Fn71F0C0_t>(AscRuntime::Detour(0x71F0C0, 6, reinterpret_cast<void*>(&Detour71F0C0)));
         AscRuntime::OnAfter4F6F90(&OnFrame);
-        AscRuntime::OnEnterWorld(&Reset);
-        AscRuntime::OnLeaveWorld(&Reset);
+        AscRuntime::OnEnterWorld(&OnEnter);
+        AscRuntime::OnAfterEnterWorld(&OnEnter);
+        AscRuntime::OnLeaveWorld(&OnLeave);
         g_installed = true;
     }
 
@@ -247,24 +281,23 @@ void AscMovementGuard::End(int32_t opcode)
 {
     if (!g_installed || g_depth == 0 || --g_depth != 0)
         return;
-    Sample s;
-    if (!Take(s))
-    {
-        g_valid = false;
-        return;
-    }
-    const bool moved = !SameState(s) || Distance(s.pos, g_beginPos) > 0.001f;
-    g_valid = true;
-    g_legit = s;   // whatever the client did in the bracket is its own doing
-    if (moved)
-        return;
     uint32_t wait = 0;
     switch (opcode)
     {
-        case 0x3E: case 0x3F: wait = 60000; break;              // SMSG_NEW_WORLD / SMSG_TRANSFER_PENDING
+        case 0x3E: case 0x3F: wait = 120000; break;             // SMSG_NEW_WORLD / SMSG_TRANSFER_PENDING
         case 0xC5: case 0xC7: case 0x236: wait = 3000; break;   // MSG_MOVE_TELEPORT(_ACK) / SMSG_LOGIN_VERIFY_WORLD
-        default: return;                                        // -1: the movement step
+        default: break;                                         // -1: the movement step
     }
-    g_pendingUntil = (Now() + wait) | 1;   // never 0
-    memcpy(g_pendingPos, s.pos, sizeof(g_pendingPos));
+    Sample s;
+    const bool have = Take(s);
+    // Only a position change of the same player counts as the packet having placed it. A far teleport
+    // (Dungeon Finder, summons, instance portals) switches the map here but places the player after the
+    // loading screen, outside every bracket: that placement is the landing, not a tamper.
+    const bool placed = have && g_valid && s.player == g_legit.player && Distance(s.pos, g_beginPos) > 0.001f;
+    g_valid = have;
+    if (have)
+        g_legit = s;   // whatever the client did in the bracket is its own doing
+    if (!wait || placed)
+        return;
+    ArmLanding(wait, have ? s.pos : g_beginPos);
 }
