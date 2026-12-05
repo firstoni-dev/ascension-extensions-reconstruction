@@ -244,6 +244,9 @@ namespace
     }
 
     bool g_browserDirty = true;   // AppearancesEntryContainer (+0xC) reset flag, read by the browser
+    // Not in the original: set by 0x699 / 0x69B / 0x69C so the browser re-runs its last filter on the next read.
+    // The wardrobe only refilters on APPEARANCE_COLLECTED while shown; reopened, it paged the old order.
+    bool g_collectionStale = false;
 
     // FUN_100c6750: reset the browser (+0xC, FUN_100c6670) and the outfit view (+0xC8, FUN_100c65d0);
     // in world (0xBD0792), VIEWABLE_APPEARANCES_RESET.
@@ -289,6 +292,7 @@ namespace
             const uint32_t time = U32(p);
             g.collected.push_back({id, 0, time});
         }
+        g_collectionStale = true;
     }
 
     void __cdecl OnCurrent(void*, uint32_t, uint32_t, CDataStore* p)   // 0x69A
@@ -306,6 +310,7 @@ namespace
         if (!IsCollected(id))
         {
             g.collected.push_back({id, 0, static_cast<uint64_t>(_time64(nullptr))});
+            g_collectionStale = true;
             AscRuntime::Signal("APPEARANCE_COLLECTED", "%u%u", id, second);
         }
     }
@@ -318,6 +323,7 @@ namespace
         {
             g.collected.erase(std::remove_if(g.collected.begin(), g.collected.end(),
                 [id](const Collected& c) { return c.id == id; }), g.collected.end());
+            g_collectionStale = true;
             AscRuntime::Signal("APPEARANCE_UNCOLLECTED", "%u%u", id, second);
         }
     }
@@ -1424,6 +1430,23 @@ namespace
     AppearanceBrowser g_browser;   // manager +0x0C
     OutfitBrowser g_outfitBrowser; // manager +0xC8
 
+    struct LastFilter   // the last appearance filter, for RefilterIfStale
+    {
+        bool set = false;
+        std::string text;
+        std::vector<uint32_t> filters, sorts;
+    };
+    LastFilter g_lastFilter;
+
+    void RefilterIfStale()
+    {
+        if (!g_collectionStale)
+            return;
+        g_collectionStale = false;
+        if (g_lastFilter.set && !g_browserDirty && static_cast<int32_t>(g.unk144) >= 1)
+            g_browser.ApplyFilter(g_lastFilter.text, g_lastFilter.filters, g_lastFilter.sorts);
+    }
+
     std::vector<std::string> ReadFlagNames(lua_State* L, int idx)   // FUN_100bed80: {name = true}
     {
         std::map<std::string, bool> map;
@@ -1473,6 +1496,8 @@ namespace
                 g_browserDirty = false;
             }
             g_browser.ApplyFilter(text, filters, sorts);
+            g_lastFilter = {true, text, filters, sorts};
+            g_collectionStale = false;
         }
         else if (category == -2)
         {
@@ -1485,6 +1510,7 @@ namespace
 
     uint32_t MaxPages()   // FUN_100c3ce0
     {
+        RefilterIfStale();
         const int32_t c = static_cast<int32_t>(g.unk144);
         if (c > 0)
             return static_cast<uint32_t>((g_browser.Size() + kPageSize - 1) / kPageSize);
@@ -1925,6 +1951,8 @@ namespace
     {
         g.pending.clear();
         g_browserDirty = true;   // +0xC container reset (FUN_100c6670)
+        g_lastFilter = {};
+        g_collectionStale = false;
         g.unk144 = 0;
         g.current.clear();
         g.pendingOutfitName.clear();
