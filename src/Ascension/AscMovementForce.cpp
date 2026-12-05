@@ -695,3 +695,15 @@ namespace
 
     AscBindings::Module s_module(nullptr, 0, &Init);
 }
+
+// Not in the genuine DLL: the summed magnitude (yards per second) of the forces on the active player, for
+// AscMovementGuard's allowed distance.
+float AscMovementForce_PlayerSpeed()
+{
+    const auto it = g_forces.find(PlayerGuid());
+    float sum = 0.0f;
+    if (it != g_forces.end())
+        for (const auto& f : it->second)
+            sum += fabsf(f.second.magnitude);
+    return sum;
+}
