@@ -47,7 +47,7 @@
 //   0x8A65E0 -> sub_10a760e0   three state fields (+0x17C / +0x180 / +0x184) clamped: past 0x13C -> 4, and
 //                              0x6B / 0x6C -> 4 once their counters (+0x1B8 / +0x1BC / +0x1C0) pass 30
 //
-// Batch 5 -- the original's tamper reports (CMSG 0x51F {"Ascension", "FrameScript_RegisterFunction",
+// Batch 5 -- the original's tamper reports (CMSG 0x51F {"Descension: <detection>", "FrameScript_RegisterFunction",
 // "External call to FrameScript_RegisterFunction. Hacker/botter."}, the same text from both):
 //   0x4181B0 -> sub_10a4c790   called from outside Ascension.exe (return address past 0xDFCBFF)
 //   0x84E400 -> sub_10a78a30   lua_pushcclosure of a function whose first byte is 0xCC (int3)
@@ -58,7 +58,7 @@
 // Batch 6:
 //   0x70CDF0 -> FUN_10a42b80   an object's name: when it contains "$CN", its first three characters are
 //                              replaced by the name of the GUID at descriptor +0x18 (0x74D750), in place
-//   0x71B7F0 -> sub_10a456d0   IsOutdoors called from outside Ascension.exe: CMSG 0x51F {"Ascension",
+//   0x71B7F0 -> sub_10a456d0   IsOutdoors called from outside Ascension.exe: CMSG 0x51F {"Descension: IsOutdoors external caller",
 //                              "IsOutdoors", "External call to IsOutdoors. Hacker/botter."} (no mute flag)
 //   0x76DDE0 -> FUN_10a76870   auction deposit, replaced (the original is never called): 0 without the
 //                              auction item (GUID 0xC0F3F8) or its template; 1 for template +0x14 == 6 or a
@@ -715,10 +715,12 @@ namespace
 
     // ---- batch 5: tamper reports ------------------------------------------------------------------------
     bool g_ownRegistration = false;   // DAT_10BDB1B0
-    void SendTamperReport(const char* what = "FrameScript_RegisterFunction")
+    // The first string is the one the server shows to GMs, so it names the detection.
+    void SendTamperReport(const char* detection, const char* what = "FrameScript_RegisterFunction")
     {
+        const std::string source = std::string("Descension: ") + detection;
         const std::string text = std::string("External call to ") + what + ". Hacker/botter.";
-        AscScript::Packet(0x51F).Str("Ascension").Str(what).Str(text.c_str()).Send();
+        AscScript::Packet(0x51F).Str(source.c_str()).Str(what).Str(text.c_str()).Send();
     }
 
     // 0x4181B0 (__cdecl, 2 arguments)
@@ -727,7 +729,7 @@ namespace
     int __cdecl Detour4181B0(uint32_t a, uint32_t b)
     {
         if (reinterpret_cast<uintptr_t>(_ReturnAddress()) > 0xDFCBFF && !g_ownRegistration)
-            SendTamperReport();
+            SendTamperReport("FrameScript_RegisterFunction external caller");
         return g_4181B0(a, b);
     }
 
@@ -737,7 +739,7 @@ namespace
     void __cdecl Detour84E400(void* L, const uint8_t* fn, int n)
     {
         if (*fn == 0xCC && !g_ownRegistration)
-            SendTamperReport();
+            SendTamperReport("lua_pushcclosure int3 function");
         g_84E400(L, fn, n);
     }
 
@@ -768,7 +770,7 @@ namespace
     int __fastcall Detour71B7F0(void* ecx, void* edx)
     {
         if (reinterpret_cast<uintptr_t>(_ReturnAddress()) > 0xDFCBFF)
-            SendTamperReport("IsOutdoors");
+            SendTamperReport("IsOutdoors external caller", "IsOutdoors");
         return g_71B7F0(ecx, edx);
     }
 

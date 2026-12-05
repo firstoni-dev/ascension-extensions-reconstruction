@@ -2,7 +2,7 @@
 //
 // The genuine DLL reports click-to-move driven from outside Ascension.exe (AscUnitSelect, 0x727400) and
 // IsOutdoors called from outside it (AscAttachFixes, 0x71B7F0). Position hacks need neither. Two reports,
-// both CMSG 0x51F {"Ascension", <category>, <text>}, each at most once per 10 s:
+// both CMSG 0x51F {"Descension: <category>", <category>, <text>}, each at most once per 10 s:
 //
 // 1. "SendMovementPacket" -- an injected caller of the movement sender (an injected teleport writes the
 //    movement block position, then sends MSG_MOVE_HEARTBEAT 0xEE itself).
@@ -80,7 +80,10 @@ namespace
 
     void Report(const char* category, const char* text)
     {
-        AscScript::Packet(0x51F).Str("Ascension").Str(category).Str(text).Send();
+        // The first string is the one the server shows to GMs, so it names the detection.
+        char source[64];
+        snprintf(source, sizeof(source), "Descension: %s", category);
+        AscScript::Packet(0x51F).Str(source).Str(category).Str(text).Send();
     }
 
     // ---- 1. external SendMovementPacket callers ----------------------------------------------------------
