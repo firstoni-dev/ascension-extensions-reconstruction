@@ -2,6 +2,7 @@
 #include <Client/CNetClient.hpp>
 #include <Misc/DataContainer.hpp>
 #include <Misc/Util.hpp>
+#include <Ascension/AscMovementGuard.hpp>
 #include <Ascension/AscProfiler.hpp>
 #include <Ascension/AscRuntime.hpp>
 
@@ -52,7 +53,9 @@ namespace
         if (opcode < 0x55F)
         {
             store->m_read = 0;
+            AscMovementGuard::Begin();   // not in the original: server moves are not reported
             const int r = g_process(net, edx, a2, store, a4);
+            AscMovementGuard::End(opcode);
             AscProfiler::Handled(opcode, start);
             return r;
         }
@@ -63,8 +66,10 @@ namespace
             AscProfiler::Unhandled(opcode);   // "Unhandled packet: %s (%u)", and nothing read
             return 1;
         }
+        AscMovementGuard::Begin();
         const int r = reinterpret_cast<int(__cdecl*)(void*, uint32_t, uint32_t, CDataStore*)>(it->second.m_handler)(
             it->second.m_param, static_cast<uint32_t>(opcode), a2, store);
+        AscMovementGuard::End(opcode);
         AscProfiler::Handled(opcode, start);
         return r;
     }

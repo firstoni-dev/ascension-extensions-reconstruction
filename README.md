@@ -54,6 +54,16 @@ packets and fires events.
   never does. The DLL keeps the login target for the whole session (`src/Ascension/AscMinimapTargetKeep.cpp`). The
   cause is not known; this is a workaround for the 32-bit client only. The 64-bit CoA64 client does not show the
   defect and does not need it.
+- **Movement tamper reports.** Not in the genuine DLL. Two more CMSG `0x51F` reports beside its click-to-move
+  and `IsOutdoors` ones, each at most once per 10 s (`src/Ascension/AscMovementGuard.cpp`):
+  - "SendMovementPacket": a call to `CGUnit_C::SendMovementPacket` (`0x71F0C0`) from outside `Ascension.exe` and
+    this DLL, with the opcode and the caller's module. Injected position hacks push a written position this way.
+  - "Teleport": the player's position changed by more than 50 yd outside the client's own movement code, however
+    it was written (memory-editor tables write the movement block and let the client's own heartbeat send it).
+    The client moves the player only while it processes a received packet and in its per-frame movement step
+    (`0x6F1490`); both are bracketed (`WotLKExtensions/src/Client/CNetClient.cpp`, `AscMovementForce`'s step
+    hook), so flight paths, elevators, transports and speed effects are never reported. A new transport, map or
+    player, world entry and the landing after a server teleport (Dungeon Finder included) reset the reference.
 - **Interface hot patches.** Not in the genuine DLL. Compiled in only with `-DASCENSION_HOT_PATCH=ON` (see below):
   a supported channel for server-sent interface Lua (SMSG `0x8F0`, with the capability and result packets
   CMSG `0x8F1` / `0x8F2`), and a check that refuses SMSG `0x5BC` challenge requirement-type rows whose formatters
