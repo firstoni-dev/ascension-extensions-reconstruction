@@ -12,7 +12,7 @@
 //     set) has passed since 0x10BE386C; otherwise run with the texture operand at 0x744EB1 pointing at the
 //     tracking texture (&0x10BE3850), then the stock operand (0xCA12C4) back.
 //   0x727400 (click-to-move, __fastcall + 4 stack arguments, ret 0x10; FUN_102da340): a call whose return
-//     address lies past the exe image (> 0xDFCBFF) first sends CMSG 0x51F with three strings, "Ascension",
+//     address lies past the exe image (> 0xDFCBFF) first sends CMSG 0x51F with three strings, "Descension: CTM",
 //     "CTM", "Click-to-Move called by bot." (XOR-decoded at run time in the original). After the original,
 //     AutoInteractTurnSpeed's value (+0x2C) is copied into 0xCA11DC and 0x10BE386C = 0x86AE20().
 //   World render (after 0x4F6F90; FUN_102dbf60): every visible dynamic object (FUN_102db9c0) and unit
@@ -107,7 +107,7 @@ namespace
         reinterpret_cast<void(__thiscall*)(void*)>(0x401050)(store);
         reinterpret_cast<void(__thiscall*)(void*, uint32_t)>(0x47B0A0)(store, 0x51F);
         typedef void(__thiscall* PutString_t)(void*, const char*);
-        reinterpret_cast<PutString_t>(0x47B300)(store, "Ascension");
+        reinterpret_cast<PutString_t>(0x47B300)(store, "Descension: CTM");   // shown to GMs: names the detection
         reinterpret_cast<PutString_t>(0x47B300)(store, "CTM");
         reinterpret_cast<PutString_t>(0x47B300)(store, "Click-to-Move called by bot.");
         reinterpret_cast<void(__thiscall*)(void*)>(0x401130)(store);
