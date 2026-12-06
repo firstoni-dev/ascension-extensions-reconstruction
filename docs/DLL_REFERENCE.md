@@ -115,7 +115,7 @@ who does want the original can go straight to it in the decompile.
   the global of the same name.
 
 
-**Totals:** 1351 Lua bindings, 538 server packets handled, 155 client packets sent, 267 events fired, 93 CVars registered, 350 client hooks, across 142 modules.
+**Totals:** 1351 Lua bindings, 538 server packets handled, 155 client packets sent, 267 events fired, 93 CVars registered, 351 client hooks, across 143 modules.
 
 ## Contents
 
@@ -2741,7 +2741,7 @@ Every client→server opcode the DLL sends.
 
 | Opcode | Name | Sent by |
 |---|---|---|
-| `0x51F` | CMSG_ANTICHEAT_ALERT | [AscAttachFixes](#ascattachfixes) |
+| `0x51F` | CMSG_ANTICHEAT_ALERT | [AscAttachFixes](#ascattachfixes), [AscMovementGuard](#ascmovementguard) |
 | `0x523` | CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST | [AscBindings](#ascbindings), [AscGlobalsH](#ascglobalsh), [AscSeasonal](#ascseasonal), [AscVanityCollection](#ascvanitycollection) |
 | `0x524` | CMSG_CUSTOM_ASCENSION_RESURRECT_REQUEST | [AscBindings](#ascbindings) |
 | `0x525` | CMSG_GROUP_RAID_CONVERT_BACK | [AscGlobalsC](#ascglobalsc) |
@@ -3270,50 +3270,50 @@ The Appearance subsystem: C_Appearance (24), C_AppearanceCollection (12), C_Appe
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `C_Appearance.GetAppearanceForCategory` | world | (number) → 0..1 | `0x100C8270` | AscAppearance.cpp:380 `GetAppearanceForCategory` | ---- C_Appearance ---------------------------------------------------------------------------- handler_GetAppearanceForCategory: current[category], nil when 0 / out of range. |
-| `C_Appearance.GetItemAppearanceID` | world | (number) → 0..1 | `0x100CA250` | AscAppearance.cpp:392 `GetItemAppearanceID` |  |
-| `C_Appearance.GetItemSetAppearanceID` | world | (number) → 0..1 | `0x100CA310` | AscAppearance.cpp:404 `GetItemSetAppearanceID` |  |
-| `C_Appearance.HasPendingAppearances` | world | () → 1 | `0x100CABB0` | AscAppearance.cpp:418 `HasPendingAppearances` | handler_HasPendingAppearances: any index where pending and current differ. |
-| `C_Appearance.GetPendingAppearance` | world | (number) → 0..1 | `0x100CA660` | AscAppearance.cpp:429 `GetPendingAppearance` | handler_GetPendingAppearance: pending[category] when it differs from current, else nil. |
-| `C_Appearance.ClearPendingAppearance` | world | (number) → 0 | `0x100C7830` | AscAppearance.cpp:463 `ClearPendingAppearance` |  |
-| `C_Appearance.ClearPendingAppearances` | world | () → 0 | `0x100C7860` | AscAppearance.cpp:471 `ClearPendingAppearances` |  |
-| `C_Appearance.CanSeeAppearances` | world | () → 2 | `0x100C7310` | AscAppearance.cpp:481 `CanSeeAppearances` |  |
-| `C_Appearance.SetCanSeeAppearances` | world | (boolean, boolean) → 0..1 | `0x100CB2E0` | AscAppearance.cpp:490 `SetCanSeeAppearances` | FUN_100cb2e0: (own, others) -> CMSG 0x6A3 {u8, u8}, flags updated at once, true. — sends `0x6A3` CMSG_SET_CAN_SEE_APPEARANCES |
-| `C_Appearance.IsTransmogable` | world | (number) → 0..1 | `0x100CAE10` | AscAppearance.cpp:504 `IsTransmogable` | handler_IsTransmogable: every category except MOUNT / COMPANION / TOY. |
-| `C_Appearance.GetActiveDiscount` | world | (number) → 0..3 | `0x100C7C30` | AscAppearance.cpp:513 `GetActiveDiscount` |  |
-| `C_Appearance.IsEtherealBazaarAppearance` | world | (number) → 0..1 | `0x100CAD90` | AscAppearance.cpp:524 `IsEtherealBazaarAppearance` |  |
-| `C_Appearance.GetAppearanceDetails` | world | (number) → 0..1 | `0x100C7F60` | AscAppearance.cpp:536 `GetAppearanceDetails` | FUN_100c7f60: the details text, nil when absent or empty. |
-| `C_Appearance.GetAppearanceWebURL` | world | (number) → 0..2 | `0x100C8950` | AscAppearance.cpp:562 `GetAppearanceWebURL` | FUN_100c8950: (appearance) -> game URL (or nil), and the checkout URL when there is one. |
-| `C_Appearance.GetEtherealBazaarWebURL` | world | () → 2 | `0x100CA120` | AscAppearance.cpp:583 `GetEtherealBazaarWebURL` | FUN_100ca120: the store pages of product 0x93, both always pushed. |
-| `C_Appearance.SetPendingAppearance` | world | () → 0..1 | `0x100CB4A0` | AscAppearance.cpp:774 `SetPendingAppearance` | FUN_100cb4a0: (category, appearance) -- an ITEM_SET category takes the whole set (false when the appearance or its set (+4) is unknown); anything else sets the one category. Pushes success. |
-| `C_Appearance.CanSetAppearance` | world | () → 0..4 | `0x100C7350` | AscAppearance.cpp:798 `CanSetAppearance` | FUN_100c7350: (category, appearance) -> ok, error name, and for NOT_COLLECTED the store game / checkout URLs (else nil). |
-| `C_Appearance.ApplyPendingAppearances` | world | (boolean) → 0..1 | `0x100C6DE0` | AscAppearance.cpp:850 `ApplyPendingAppearances` | FUN_100c6de0: (confirmed) -- every changed category must validate, else APPLY_PENDING_APPEARANCE_RESULT(false, error) and false; then CMSG 0x697 {u32 n, u32 x n} and true. — sends `0x697` CMSG_APPLY_APPEARANCES; fires `APPLY_PENDING_APPEARANCE_RESULT` |
-| `C_Appearance.CanApplyPendingAppearances` | world | () → 2 | `0x100C7100` | AscAppearance.cpp:873 `CanApplyPendingAppearances` | handler_CanApplyPendingAppearances: the first failing category's error, else true, nil. |
-| `C_Appearance.ClearInvalidPendingAppearances` | world | () → 0 | `0x100C77C0` | AscAppearance.cpp:890 `ClearInvalidPendingAppearances` | FUN_100c77c0: every category whose pending appearance fails validation goes back to current. |
-| `C_Appearance.GetAppearanceDisplayInfo` | world | (number) → 0..6 | `0x100C8090` | AscAppearance.cpp:951 `GetAppearanceDisplayInfo` | FUN_100c8090: display type, +0xC, camera id, name, source, and for a SPELL_VISUAL category the spell (+0x20); five nils for an unknown appearance. |
-| `C_Appearance.GetAppearanceItemSet` | world | (number) → 0..3 | `0x100C82E0` | AscAppearance.cpp:1012 `GetAppearanceItemSet` | FUN_100c82e0: the first item set (with an ItemSet.dbc row) that uses this appearance: its name (nil if empty), set id and set appearance; else three nils. |
-| `C_Appearance.GetAlternativeIDs` | world | () → 0..1 | `0x100C7C70` | AscAppearance.cpp:1050 `GetAlternativeIDs` | FUN_100c7c70: (appearance, item) -> the other items with that appearance. |
-| `C_Appearance.GetCreatureDisplayItems` | world | (number) → 0..1 | `0x100C9DE0` | AscAppearance.cpp:1073 `GetCreatureDisplayItems` | FUN_100c9de0: an appearance whose every category is an INCARNATION with tier 2 and with +0x24 set -> {+0x24}; else nil. |
-| `C_AppearanceCollection.IsAppearanceCollected` | world | (number) → 0..1 | `0x100CAC40` | AscAppearance.cpp:1915 `IsAppearanceCollected` | ---- C_AppearanceCollection ------------------------------------------------------------------ handler_IsAppearanceCollected |
-| `C_AppearanceCollection.GetAppearanceTypes` | world | () → 1 | `0x100C85E0` | AscAppearance.cpp:1579 `GetAppearanceTypes` | FUN_100c85e0: the APPEARANCE_TYPE_* names that have a category the player's class may use, then APPEARANCE_TYPE_OUTFIT. |
-| `C_AppearanceCollection.GetCategoryInfo` | world | (number) → 0..3 | `0x100C7EB0` | AscAppearance.cpp:1606 `GetCategoryInfo` | handler_GetCategoryInfo: name (+8), icon (+0x18), type (+4); three nils if unknown. |
-| `C_AppearanceCollection.GetCategoriesForType` | world | (string) → 0..1 | `0x100C92F0` | AscAppearance.cpp:1627 `GetCategoriesForType` | FUN_100c92f0: (type name) -> the ids of its categories the class may use, ascending; {-2} for APPEARANCE_TYPE_OUTFIT. |
-| `C_AppearanceCollection.ApplyCategoryFilter` | world | (number, string, table, table) → 0 | `0x100C67F0` | AscAppearance.cpp:1449 `ApplyCategoryFilter` | FUN_100c67f0: (category, text, {FILTER_* = true}, {SORT_* = true}). A category above 0 filters the appearances; -2 filters the outfits. |
-| `C_AppearanceCollection.GetCategoryAppearances` | world | (number) → 0..1 | `0x100C98D0` | AscAppearance.cpp:1503 `GetCategoryAppearances` | FUN_100c98d0: (page, 1-based) -> 18 appearance ids, or 18 outfit names for -2; nil otherwise. |
-| `C_AppearanceCollection.GetCategoryMaxPages` | world | () → 1 | `0x100C9BE0` | AscAppearance.cpp:1495 `GetCategoryMaxPages` |  |
-| `C_AppearanceCollection.GetCollectedCount` | world | (number) → 0..2 | `0x100C9C00` | AscAppearance.cpp:1548 `GetCollectedCount` | FUN_100c9c00: (category) -> collected appearances in it, all appearances in it. |
-| `C_AppearanceCollection.CollectItemAppearance` | world | (string) → 0..1 | `0x100C7910` | AscAppearance.cpp:1656 `CollectItemAppearance` | FUN_100c7910: (item guid string) -> false for an unknown item, else CMSG 0x6EA {u64 guid}, true. — sends `0x6EA` CMSG_COLLECT_ITEM_APPEARANCE |
-| `C_AppearanceCollection.GetSeasonalItems` | world | () → 0..1 | `0x100CA810` | AscAppearance.cpp:1727 `GetSeasonalItems` | FUN_100ca810: (season, chapter; 0 = any) -> distinct appearances ordered by +0x10. |
-| `C_AppearanceCollection.GetAvailableSeasons` | world | () → 1 | `0x100C8DC0` | AscAppearance.cpp:1695 `GetAvailableSeasons` |  |
-| `C_AppearanceCollection.GetAvailableChapters` | world | (number) → 0..1 | `0x100C8C10` | AscAppearance.cpp:1708 `GetAvailableChapters` |  |
-| `C_AppearanceOutfit.GetAppearanceOutfits` | world | () → 1 | `0x100C84D0` | AscAppearance.cpp:1751 `GetAppearanceOutfits` | ---- C_AppearanceOutfit ---------------------------------------------------------------------- FUN_100c84d0 -> FUN_100c3a20: the outfit names in the map's iteration order. |
-| `C_AppearanceOutfit.GetOutfitInfo` | world | (string) → 0..1 | `0x100CA4B0` | AscAppearance.cpp:1766 `GetOutfitInfo` | FUN_100ca4b0: (name) -> the outfit's appearances without index 0, as a list (empty if unknown). |
-| `C_AppearanceOutfit.SetPendingOutfit` | world | (string) → 0 | `0x100CB580` | AscAppearance.cpp:1789 `SetPendingOutfit` | FUN_100cb580: (name) -- a known outfit becomes the pending set. |
-| `C_AppearanceOutfit.SaveOutfit` | world | (string) → 0..1 | `0x100CAEF0` | AscAppearance.cpp:1805 `SaveOutfit` | FUN_100caef0: (name) -- false for the localized "NEW_OUTFIT" name (GlobalStrings +8 tag, +0xC text), else remember the name and the pending set, CMSG 0x69E {str name, u32 n, u32 x n}, true. — sends `0x69E` CMSG_SAVE_APPEARANCE_OUTFIT |
-| `C_AppearanceOutfit.DeleteOutfit` | world | (string) → 0..1 | `0x100C7AB0` | AscAppearance.cpp:1832 `DeleteOutfit` | FUN_100c7ab0: (name) -> CMSG 0x6A0 {str}, true; the answer is SMSG 0x6A1. — sends `0x6A0` CMSG_DELETE_APPEARANCE_OUTFIT |
-| `C_AppearanceOutfit.GetCurrentOutfitName` | world | () → 1 | `0x100C9F70` | AscAppearance.cpp:1844 `GetCurrentOutfitName` | FUN_100c9f70: the first outfit (iteration order) equal to the pending set, else nil. |
-| `C_ItemSet.GetAppearances` | world | (number) → 0..1 | `0x100C8AF0` | AscAppearance.cpp:1860 `GetAppearances` | ---- C_ItemSet ------------------------------------------------------------------------------ FUN_100c8af0: (item set) -> its per-category appearances without index 0, or nil. |
-| `C_ItemSet.GetItemSetNumCollected` | world | (number) → 0..2 | `0x100CA370` | AscAppearance.cpp:1887 `GetItemSetNumCollected` | FUN_100ca370: (item set) -> collected, total over its non-zero appearances; nil, nil if unknown. |
+| `C_Appearance.GetAppearanceForCategory` | world | (number) → 0..1 | `0x100C8270` | AscAppearance.cpp:386 `GetAppearanceForCategory` | ---- C_Appearance ---------------------------------------------------------------------------- handler_GetAppearanceForCategory: current[category], nil when 0 / out of range. |
+| `C_Appearance.GetItemAppearanceID` | world | (number) → 0..1 | `0x100CA250` | AscAppearance.cpp:398 `GetItemAppearanceID` |  |
+| `C_Appearance.GetItemSetAppearanceID` | world | (number) → 0..1 | `0x100CA310` | AscAppearance.cpp:410 `GetItemSetAppearanceID` |  |
+| `C_Appearance.HasPendingAppearances` | world | () → 1 | `0x100CABB0` | AscAppearance.cpp:424 `HasPendingAppearances` | handler_HasPendingAppearances: any index where pending and current differ. |
+| `C_Appearance.GetPendingAppearance` | world | (number) → 0..1 | `0x100CA660` | AscAppearance.cpp:435 `GetPendingAppearance` | handler_GetPendingAppearance: pending[category] when it differs from current, else nil. |
+| `C_Appearance.ClearPendingAppearance` | world | (number) → 0 | `0x100C7830` | AscAppearance.cpp:469 `ClearPendingAppearance` |  |
+| `C_Appearance.ClearPendingAppearances` | world | () → 0 | `0x100C7860` | AscAppearance.cpp:477 `ClearPendingAppearances` |  |
+| `C_Appearance.CanSeeAppearances` | world | () → 2 | `0x100C7310` | AscAppearance.cpp:487 `CanSeeAppearances` |  |
+| `C_Appearance.SetCanSeeAppearances` | world | (boolean, boolean) → 0..1 | `0x100CB2E0` | AscAppearance.cpp:496 `SetCanSeeAppearances` | FUN_100cb2e0: (own, others) -> CMSG 0x6A3 {u8, u8}, flags updated at once, true. — sends `0x6A3` CMSG_SET_CAN_SEE_APPEARANCES |
+| `C_Appearance.IsTransmogable` | world | (number) → 0..1 | `0x100CAE10` | AscAppearance.cpp:510 `IsTransmogable` | handler_IsTransmogable: every category except MOUNT / COMPANION / TOY. |
+| `C_Appearance.GetActiveDiscount` | world | (number) → 0..3 | `0x100C7C30` | AscAppearance.cpp:519 `GetActiveDiscount` |  |
+| `C_Appearance.IsEtherealBazaarAppearance` | world | (number) → 0..1 | `0x100CAD90` | AscAppearance.cpp:530 `IsEtherealBazaarAppearance` |  |
+| `C_Appearance.GetAppearanceDetails` | world | (number) → 0..1 | `0x100C7F60` | AscAppearance.cpp:542 `GetAppearanceDetails` | FUN_100c7f60: the details text, nil when absent or empty. |
+| `C_Appearance.GetAppearanceWebURL` | world | (number) → 0..2 | `0x100C8950` | AscAppearance.cpp:568 `GetAppearanceWebURL` | FUN_100c8950: (appearance) -> game URL (or nil), and the checkout URL when there is one. |
+| `C_Appearance.GetEtherealBazaarWebURL` | world | () → 2 | `0x100CA120` | AscAppearance.cpp:589 `GetEtherealBazaarWebURL` | FUN_100ca120: the store pages of product 0x93, both always pushed. |
+| `C_Appearance.SetPendingAppearance` | world | () → 0..1 | `0x100CB4A0` | AscAppearance.cpp:780 `SetPendingAppearance` | FUN_100cb4a0: (category, appearance) -- an ITEM_SET category takes the whole set (false when the appearance or its set (+4) is unknown); anything else sets the one category. Pushes success. |
+| `C_Appearance.CanSetAppearance` | world | () → 0..4 | `0x100C7350` | AscAppearance.cpp:804 `CanSetAppearance` | FUN_100c7350: (category, appearance) -> ok, error name, and for NOT_COLLECTED the store game / checkout URLs (else nil). |
+| `C_Appearance.ApplyPendingAppearances` | world | (boolean) → 0..1 | `0x100C6DE0` | AscAppearance.cpp:856 `ApplyPendingAppearances` | FUN_100c6de0: (confirmed) -- every changed category must validate, else APPLY_PENDING_APPEARANCE_RESULT(false, error) and false; then CMSG 0x697 {u32 n, u32 x n} and true. — sends `0x697` CMSG_APPLY_APPEARANCES; fires `APPLY_PENDING_APPEARANCE_RESULT` |
+| `C_Appearance.CanApplyPendingAppearances` | world | () → 2 | `0x100C7100` | AscAppearance.cpp:879 `CanApplyPendingAppearances` | handler_CanApplyPendingAppearances: the first failing category's error, else true, nil. |
+| `C_Appearance.ClearInvalidPendingAppearances` | world | () → 0 | `0x100C77C0` | AscAppearance.cpp:896 `ClearInvalidPendingAppearances` | FUN_100c77c0: every category whose pending appearance fails validation goes back to current. |
+| `C_Appearance.GetAppearanceDisplayInfo` | world | (number) → 0..6 | `0x100C8090` | AscAppearance.cpp:957 `GetAppearanceDisplayInfo` | FUN_100c8090: display type, +0xC, camera id, name, source, and for a SPELL_VISUAL category the spell (+0x20); five nils for an unknown appearance. |
+| `C_Appearance.GetAppearanceItemSet` | world | (number) → 0..3 | `0x100C82E0` | AscAppearance.cpp:1018 `GetAppearanceItemSet` | FUN_100c82e0: the first item set (with an ItemSet.dbc row) that uses this appearance: its name (nil if empty), set id and set appearance; else three nils. |
+| `C_Appearance.GetAlternativeIDs` | world | () → 0..1 | `0x100C7C70` | AscAppearance.cpp:1056 `GetAlternativeIDs` | FUN_100c7c70: (appearance, item) -> the other items with that appearance. |
+| `C_Appearance.GetCreatureDisplayItems` | world | (number) → 0..1 | `0x100C9DE0` | AscAppearance.cpp:1079 `GetCreatureDisplayItems` | FUN_100c9de0: an appearance whose every category is an INCARNATION with tier 2 and with +0x24 set -> {+0x24}; else nil. |
+| `C_AppearanceCollection.IsAppearanceCollected` | world | (number) → 0..1 | `0x100CAC40` | AscAppearance.cpp:1941 `IsAppearanceCollected` | ---- C_AppearanceCollection ------------------------------------------------------------------ handler_IsAppearanceCollected |
+| `C_AppearanceCollection.GetAppearanceTypes` | world | () → 1 | `0x100C85E0` | AscAppearance.cpp:1605 `GetAppearanceTypes` | FUN_100c85e0: the APPEARANCE_TYPE_* names that have a category the player's class may use, then APPEARANCE_TYPE_OUTFIT. |
+| `C_AppearanceCollection.GetCategoryInfo` | world | (number) → 0..3 | `0x100C7EB0` | AscAppearance.cpp:1632 `GetCategoryInfo` | handler_GetCategoryInfo: name (+8), icon (+0x18), type (+4); three nils if unknown. |
+| `C_AppearanceCollection.GetCategoriesForType` | world | (string) → 0..1 | `0x100C92F0` | AscAppearance.cpp:1653 `GetCategoriesForType` | FUN_100c92f0: (type name) -> the ids of its categories the class may use, ascending; {-2} for APPEARANCE_TYPE_OUTFIT. |
+| `C_AppearanceCollection.ApplyCategoryFilter` | world | (number, string, table, table) → 0 | `0x100C67F0` | AscAppearance.cpp:1472 `ApplyCategoryFilter` | FUN_100c67f0: (category, text, {FILTER_* = true}, {SORT_* = true}). A category above 0 filters the appearances; -2 filters the outfits. |
+| `C_AppearanceCollection.GetCategoryAppearances` | world | (number) → 0..1 | `0x100C98D0` | AscAppearance.cpp:1529 `GetCategoryAppearances` | FUN_100c98d0: (page, 1-based) -> 18 appearance ids, or 18 outfit names for -2; nil otherwise. |
+| `C_AppearanceCollection.GetCategoryMaxPages` | world | () → 1 | `0x100C9BE0` | AscAppearance.cpp:1521 `GetCategoryMaxPages` |  |
+| `C_AppearanceCollection.GetCollectedCount` | world | (number) → 0..2 | `0x100C9C00` | AscAppearance.cpp:1574 `GetCollectedCount` | FUN_100c9c00: (category) -> collected appearances in it, all appearances in it. |
+| `C_AppearanceCollection.CollectItemAppearance` | world | (string) → 0..1 | `0x100C7910` | AscAppearance.cpp:1682 `CollectItemAppearance` | FUN_100c7910: (item guid string) -> false for an unknown item, else CMSG 0x6EA {u64 guid}, true. — sends `0x6EA` CMSG_COLLECT_ITEM_APPEARANCE |
+| `C_AppearanceCollection.GetSeasonalItems` | world | () → 0..1 | `0x100CA810` | AscAppearance.cpp:1753 `GetSeasonalItems` | FUN_100ca810: (season, chapter; 0 = any) -> distinct appearances ordered by +0x10. |
+| `C_AppearanceCollection.GetAvailableSeasons` | world | () → 1 | `0x100C8DC0` | AscAppearance.cpp:1721 `GetAvailableSeasons` |  |
+| `C_AppearanceCollection.GetAvailableChapters` | world | (number) → 0..1 | `0x100C8C10` | AscAppearance.cpp:1734 `GetAvailableChapters` |  |
+| `C_AppearanceOutfit.GetAppearanceOutfits` | world | () → 1 | `0x100C84D0` | AscAppearance.cpp:1777 `GetAppearanceOutfits` | ---- C_AppearanceOutfit ---------------------------------------------------------------------- FUN_100c84d0 -> FUN_100c3a20: the outfit names in the map's iteration order. |
+| `C_AppearanceOutfit.GetOutfitInfo` | world | (string) → 0..1 | `0x100CA4B0` | AscAppearance.cpp:1792 `GetOutfitInfo` | FUN_100ca4b0: (name) -> the outfit's appearances without index 0, as a list (empty if unknown). |
+| `C_AppearanceOutfit.SetPendingOutfit` | world | (string) → 0 | `0x100CB580` | AscAppearance.cpp:1815 `SetPendingOutfit` | FUN_100cb580: (name) -- a known outfit becomes the pending set. |
+| `C_AppearanceOutfit.SaveOutfit` | world | (string) → 0..1 | `0x100CAEF0` | AscAppearance.cpp:1831 `SaveOutfit` | FUN_100caef0: (name) -- false for the localized "NEW_OUTFIT" name (GlobalStrings +8 tag, +0xC text), else remember the name and the pending set, CMSG 0x69E {str name, u32 n, u32 x n}, true. — sends `0x69E` CMSG_SAVE_APPEARANCE_OUTFIT |
+| `C_AppearanceOutfit.DeleteOutfit` | world | (string) → 0..1 | `0x100C7AB0` | AscAppearance.cpp:1858 `DeleteOutfit` | FUN_100c7ab0: (name) -> CMSG 0x6A0 {str}, true; the answer is SMSG 0x6A1. — sends `0x6A0` CMSG_DELETE_APPEARANCE_OUTFIT |
+| `C_AppearanceOutfit.GetCurrentOutfitName` | world | () → 1 | `0x100C9F70` | AscAppearance.cpp:1870 `GetCurrentOutfitName` | FUN_100c9f70: the first outfit (iteration order) equal to the pending set, else nil. |
+| `C_ItemSet.GetAppearances` | world | (number) → 0..1 | `0x100C8AF0` | AscAppearance.cpp:1886 `GetAppearances` | ---- C_ItemSet ------------------------------------------------------------------------------ FUN_100c8af0: (item set) -> its per-category appearances without index 0, or nil. |
+| `C_ItemSet.GetItemSetNumCollected` | world | (number) → 0..2 | `0x100CA370` | AscAppearance.cpp:1913 `GetItemSetNumCollected` | FUN_100ca370: (item set) -> collected, total over its non-zero appearances; nil, nil if unknown. |
 
 **Server packets handled**
 
@@ -3366,44 +3366,44 @@ The attach init's own client fixes -- hooks installed by FUN_10a66d40 (hook cens
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x4181B0` | Detour | 1092 |  |
-| `0x424B50` | Detour | 1077 |  |
-| `0x4D5F70` | ReplaceFunction | 1061 |  |
-| `0x53D580` | Detour | 1088 |  |
-| `0x584600` | Detour | 1103 |  |
-| `0x58A550` | Detour | 1078 |  |
-| `0x58CA70` | Detour | 1079 |  |
-| `0x5940E0` | Detour | 1080 |  |
-| `0x598830` | Detour | 1084 |  |
-| `0x5AB120` | Detour | 1065 |  |
-| `0x620EE0` | Detour | 1081 |  |
-| `0x6904D0` | Detour | 1086 |  |
-| `0x6B0F90` | ReplaceFunction | 1062 |  |
-| `0x6B1080` | Detour | 1087 |  |
-| `0x6D23C0` | Detour | 1063 |  |
-| `0x6DC3F0` | Detour | 1101 |  |
-| `0x6E7B00` | Detour | 1064 |  |
-| `0x6F9260` | Detour | 1067 |  |
-| `0x70B960` | Detour | 1082 |  |
-| `0x70CDF0` | Detour | 1094 |  |
-| `0x718A00` | Detour | 1083 |  |
-| `0x71B7F0` | Detour | 1095 |  |
-| `0x720010` | Detour | 1100 |  |
-| `0x729C70` | Detour | 1098 |  |
-| `0x730050` | Detour | 1066 |  |
-| `0x743530` | Detour | 1097 |  |
-| `0x744A50` | Detour | 1074 |  |
-| `0x751F70` | Detour | 1099 |  |
-| `0x754D00` | Detour | 1089 |  |
-| `0x76A630` | Detour | 1085 |  |
-| `0x76DDE0` | ReplaceFunction | 1096 |  |
-| `0x7F3B60` | Detour | 1068 |  |
-| `0x805D70` | Detour | 1102 |  |
-| `0x806030` | Detour | 1069 |  |
-| `0x81B380` | Detour | 1090 |  |
-| `0x81F970` | Detour | 1075 |  |
-| `0x84E400` | Detour | 1093 |  |
-| `0x8A65E0` | Detour | 1091 |  |
+| `0x4181B0` | Detour | 1094 |  |
+| `0x424B50` | Detour | 1079 |  |
+| `0x4D5F70` | ReplaceFunction | 1063 |  |
+| `0x53D580` | Detour | 1090 |  |
+| `0x584600` | Detour | 1105 |  |
+| `0x58A550` | Detour | 1080 |  |
+| `0x58CA70` | Detour | 1081 |  |
+| `0x5940E0` | Detour | 1082 |  |
+| `0x598830` | Detour | 1086 |  |
+| `0x5AB120` | Detour | 1067 |  |
+| `0x620EE0` | Detour | 1083 |  |
+| `0x6904D0` | Detour | 1088 |  |
+| `0x6B0F90` | ReplaceFunction | 1064 |  |
+| `0x6B1080` | Detour | 1089 |  |
+| `0x6D23C0` | Detour | 1065 |  |
+| `0x6DC3F0` | Detour | 1103 |  |
+| `0x6E7B00` | Detour | 1066 |  |
+| `0x6F9260` | Detour | 1069 |  |
+| `0x70B960` | Detour | 1084 |  |
+| `0x70CDF0` | Detour | 1096 |  |
+| `0x718A00` | Detour | 1085 |  |
+| `0x71B7F0` | Detour | 1097 |  |
+| `0x720010` | Detour | 1102 |  |
+| `0x729C70` | Detour | 1100 |  |
+| `0x730050` | Detour | 1068 |  |
+| `0x743530` | Detour | 1099 |  |
+| `0x744A50` | Detour | 1076 |  |
+| `0x751F70` | Detour | 1101 |  |
+| `0x754D00` | Detour | 1091 |  |
+| `0x76A630` | Detour | 1087 |  |
+| `0x76DDE0` | ReplaceFunction | 1098 |  |
+| `0x7F3B60` | Detour | 1070 |  |
+| `0x805D70` | Detour | 1104 |  |
+| `0x806030` | Detour | 1071 |  |
+| `0x81B380` | Detour | 1092 |  |
+| `0x81F970` | Detour | 1077 |  |
+| `0x84E400` | Detour | 1095 |  |
+| `0x8A65E0` | Detour | 1093 |  |
 
 ### AscAttachLate
 
@@ -6053,12 +6053,26 @@ Server movement forces (module init FUN_102b9830): pushes and pulls the server a
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x403B70` | Detour | 692 |  |
-| `0x6EB730` | Detour | 690 |  |
-| `0x6F09F0` | Detour | 688 |  |
-| `0x6F1490` | ReplaceFunction | 693 |  |
-| `0x762E00` | Detour | 691 |  |
-| `0x987D00` | Detour | 689 |  |
+| `0x403B70` | Detour | 703 |  |
+| `0x6EB730` | Detour | 701 |  |
+| `0x6F09F0` | Detour | 699 |  |
+| `0x6F1490` | ReplaceFunction | 704 |  |
+| `0x762E00` | Detour | 702 |  |
+| `0x987D00` | Detour | 700 |  |
+
+### AscMovementGuard
+
+`src/Ascension/AscMovementGuard.cpp`
+
+Movement tamper reports. NOT in the genuine DLL (see README, "Deliberate differences"). The genuine DLL reports click-to-move driven from outside Ascension.exe (AscUnitSelect, 0x727400) and IsOutdoors called from outside it (AscAttachFixes, 0x71B7F0). Position hacks need neither. Two reports, both CMSG 0x51F {"Descension: <category>", <category>, <text>}, each at most once per 10 s: 1. "SendMovementPacket" -- an injected caller of the movement sender (an injected teleport writes the movement block position, then sends MSG_MOVE_HEARTBEAT 0xEE itself). 0x71F0C0 CGUnit_C::SendMovementPacket, __thiscall(unit, u32 time, u32 opcode, float, int, int, int, u32), retn 0x1C at 0x71F167, prologue 55 8B EC 83 EC 20 53 56 (6 bytes moved). A call whose return address is neither in Ascension.exe (0x400000..0xDFCBFF) nor in this DLL is reported with the opcode and the caller's module. AscMovementForce's own heartbeats are not. 2. "Teleport" -- the player's position changed where the client never moves it. Memory-editor tables write x, y, z into the movement block and let the client's own next heartbeat carry it, so nothing external is ever called. The client moves the player in two places only, both bracketed by AscMovementGuard::Begin / End: - while it processes a received packet (CNetClient.cpp, ProcessMessageDetour): teleports, splines (taxi, charge, jump), knockbacks, transports and vehicles from the server; - in its per-frame movement step 0x6F1490 (AscMovementForce's Hook6F1490): transports (MovementMoveTransports 0x74B6E0, elevators included), CMovement::MoveUnit 0x6F09F0 (input, falling, splines), the active player 0x721B90, then AscMovementForce's forces. The movement block's raw position (+0x10; relative to the transport while one is set) is recorded at the end of each brack…
+
+**Client packets sent:** `0x51F` CMSG_ANTICHEAT_ALERT
+
+**Client hooks**
+
+| Address | Kind | Line | Notes |
+|---|---|---|---|
+| `0x71F0C0` | Detour | 264 | Verified against Ascension.exe md5 d7c1f847... (D:\WoW\Coa, Coa-Dev, CDN loose): these 8 bytes at 0x71F0C0, retn 0x1C at 0x71F167, 17 direct callers in .text. A client build that moves the function leaves both reports out instead of patching the wrong code. |
 
 ### AscMysticEnchant
 
@@ -7399,7 +7413,7 @@ Globals that read a unit's addon fields (AscObjectAddon::Unit, FUN_102cdcf0). Th
 
 `src/Ascension/AscUnitSelect.cpp`
 
-The unit-select module (installer FUN_102daaf0): AoE radius indicators, quest-unit circles, the player's own selection circle and auto-interact. Done here: CVars (FUN_10114540, flags 1): aoeRadiusIndicatorSelf / Enemy / Friendly "0" (category 3), showQuestUnitCircles "1" and ObjectSelectionCircleSelf "0" (category 4), AutoInteractTurnSpeed "3.15" and AutoInteractCursorTime "0" (category 3). World entry (FUN_102da1c0): ConeSplat_Static_30d_30yd.blp / _90d_30yd.blp into 0x10BE3858 / 0x10BE385C. 0x7460C0 (FUN_102da2b0): after it, UnitSelectTexture.blp / TrackingTexture.blp / UnitSelectTexture-Quest.blp into 0x10BE384C / 850 / 854. 0x72B7E0 (a `jmp 0x7275C0` thunk; FUN_102da6c0): skipped entirely once AutoInteractCursorTime (ms, when set) has passed since 0x10BE386C; otherwise run with the texture operand at 0x744EB1 pointing at the tracking texture (&0x10BE3850), then the stock operand (0xCA12C4) back. 0x727400 (click-to-move, __fastcall + 4 stack arguments, ret 0x10; FUN_102da340): a call whose return address lies past the exe image (> 0xDFCBFF) first sends CMSG 0x51F with three strings, "Descension: CTM", "CTM", "Click-to-Move called by bot." (XOR-decoded at run time in the original). After the original, AutoInteractTurnSpeed's value (+0x2C) is copied into 0xCA11DC and 0x10BE386C = 0x86AE20(). World render (after 0x4F6F90; FUN_102dbf60): every visible dynamic object (FUN_102db9c0) and unit (FUN_102db140) gets its AoE indicator; with showQuestUnitCircles the quest-entry cache 0x10BE3860 is cleared and every unit gets a quest circle (FUN_102dbfe0); with ObjectSelectionCircleSelf == 1 the active player's vtable +0x6C (its own selection circle) runs. Each drawer points the texture operand at 0x744EB1 at its texture, draws the box through 0x7E4370 between 0x409670 / 0x685FB0 on th…
+The unit-select module (installer FUN_102daaf0): AoE radius indicators, quest-unit circles, the player's own selection circle and auto-interact. Done here: CVars (FUN_10114540, flags 1): aoeRadiusIndicatorSelf / Enemy / Friendly "0" (category 3), showQuestUnitCircles "1" and ObjectSelectionCircleSelf "0" (category 4), AutoInteractTurnSpeed "3.15" and AutoInteractCursorTime "0" (category 3). World entry (FUN_102da1c0): ConeSplat_Static_30d_30yd.blp / _90d_30yd.blp into 0x10BE3858 / 0x10BE385C. 0x7460C0 (FUN_102da2b0): after it, UnitSelectTexture.blp / TrackingTexture.blp / UnitSelectTexture-Quest.blp into 0x10BE384C / 850 / 854. 0x72B7E0 (a `jmp 0x7275C0` thunk; FUN_102da6c0): skipped entirely once AutoInteractCursorTime (ms, when set) has passed since 0x10BE386C; otherwise run with the texture operand at 0x744EB1 pointing at the tracking texture (&0x10BE3850), then the stock operand (0xCA12C4) back. 0x727400 (click-to-move, __fastcall + 4 stack arguments, ret 0x10; FUN_102da340): a call whose return address lies past the exe image (> 0xDFCBFF) first sends CMSG 0x51F with three strings, "Descension: CTM", "CTM", "Click-to-Move called by bot." (XOR-decoded at run time in the original). After the original, AutoInteractTurnSpeed's value (+0x2C) is copied into 0xCA11DC and 0x10BE386C = 0x86AE20(). World render (after 0x4F6F90; FUN_102dbf60): every visible dynamic object (FUN_102db9c0) and unit (FUN_102db140) gets its AoE indicator; with showQuestUnitCircles the quest-entry cache 0x10BE3860 is cleared and every unit gets a quest circle (FUN_102dbfe0); with ObjectSelectionCircleSelf == 1 the active player's vtable +0x6C (its own selection circle) runs. Each drawer points the texture operand at 0x744EB1 at its texture, draws the box through 0x7E4370 between 0x409670 / 0x685FB0…
 
 **Lua API**
 
@@ -7455,22 +7469,22 @@ C_VanityCollection, part 1: the known-items set, purchases and the buff test. Ma
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `C_VanityCollection.IsCollectionItemOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:75 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
-| `IsCollectionItemOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:75 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
-| `C_VanityCollection.IsOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:75 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
-| `C_VanityCollection.PurchaseCollectionItem` | both | (number, number) → 0 | `0x103311D0` | AscVanityCollection.cpp:83 `PurchaseCollectionItem` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
-| `C_VanityCollection.PurchaseWebShopItem` | both | (number) → 0..1 | `0x103312F0` | AscVanityCollection.cpp:93 `PurchaseWebShopItem` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
-| `C_VanityCollection.RequestDelivery` | both | (number) → 0 | `0x103317C0` | AscVanityCollection.cpp:102 `RequestDelivery` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
-| `C_VanityCollection.IsConsolidatedVanityBuff` | both | (number) → 0..1 | `0x10330F60` | AscVanityCollection.cpp:112 `IsConsolidatedVanityBuff` | FUN_10330f60: SpellCustomAttr +0x18 bit 5, and the spell's mechanic (+0xC) is not 21 (mount). |
-| `C_VanityCollection.QueryItems` | both | (string, number, number, number, number, number) → 0..1 | `0x10331420` | AscVanityCollection.cpp:546 `QueryItems` | FUN_10331420: ([text [, category [, filters [, sort [, offset [, count = 9]]]]]]) -> {total, items}; at most six arguments, nil ones default. |
-| `C_VanityCollection.GetAllItems` | both | () → 0 | `0x103309C0` | AscVanityCollection.cpp:593 `GetAllItems` |  |
-| `C_VanityCollection.GetItem` | both | (number) → 0..1 | `0x10330B40` | AscVanityCollection.cpp:600 `GetItem` |  |
-| `C_VanityCollection.GetItemByLearnedSpell` | both | (number) → 0..1 | `0x10330BB0` | AscVanityCollection.cpp:611 `GetItemByLearnedSpell` |  |
-| `C_VanityCollection.GetOwnerByContentItem` | both | (number) → 0..1 | `0x10330C50` | AscVanityCollection.cpp:625 `GetOwnerByContentItem` |  |
-| `C_VanityCollection.GetRandomItem` | both | () → 0..1 | `0x10330D00` | AscVanityCollection.cpp:640 `GetRandomItem` |  |
-| `C_VanityCollection.GetSeasonalShowcaseItems` | both | () → 0 | `0x10330D70` | AscVanityCollection.cpp:651 `GetSeasonalShowcaseItems` |  |
-| `C_VanityCollection.GetDPPrice` | both | (number) → 0..1 | `0x10330AB0` | AscVanityCollection.cpp:662 `GetDPPrice` |  |
-| `C_VanityCollection.GetVPPrice` | both | (number) → 0..1 | `0x10330E60` | AscVanityCollection.cpp:671 `GetVPPrice` |  |
+| `C_VanityCollection.IsCollectionItemOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:91 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
+| `IsCollectionItemOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:91 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
+| `C_VanityCollection.IsOwned` | both | (number) → 0..1 | `0x10330EF0` | AscVanityCollection.cpp:91 `IsCollectionItemOwned` | IsCollectionItemOwned / IsOwned (handler_IsCollectionItemOwned): exactly one argument. |
+| `C_VanityCollection.PurchaseCollectionItem` | both | (number, number) → 0 | `0x103311D0` | AscVanityCollection.cpp:99 `PurchaseCollectionItem` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
+| `C_VanityCollection.PurchaseWebShopItem` | both | (number) → 0..1 | `0x103312F0` | AscVanityCollection.cpp:109 `PurchaseWebShopItem` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
+| `C_VanityCollection.RequestDelivery` | both | (number) → 0 | `0x103317C0` | AscVanityCollection.cpp:118 `RequestDelivery` | sends `0x523` CMSG_CUSTOM_ASCENSION_POINT_SPEND_REQUEST |
+| `C_VanityCollection.IsConsolidatedVanityBuff` | both | (number) → 0..1 | `0x10330F60` | AscVanityCollection.cpp:128 `IsConsolidatedVanityBuff` | FUN_10330f60: SpellCustomAttr +0x18 bit 5, and the spell's mechanic (+0xC) is not 21 (mount). |
+| `C_VanityCollection.QueryItems` | both | (string, number, number, number, number, number) → 0..1 | `0x10331420` | AscVanityCollection.cpp:562 `QueryItems` | FUN_10331420: ([text [, category [, filters [, sort [, offset [, count = 9]]]]]]) -> {total, items}; at most six arguments, nil ones default. |
+| `C_VanityCollection.GetAllItems` | both | () → 0 | `0x103309C0` | AscVanityCollection.cpp:609 `GetAllItems` |  |
+| `C_VanityCollection.GetItem` | both | (number) → 0..1 | `0x10330B40` | AscVanityCollection.cpp:616 `GetItem` |  |
+| `C_VanityCollection.GetItemByLearnedSpell` | both | (number) → 0..1 | `0x10330BB0` | AscVanityCollection.cpp:627 `GetItemByLearnedSpell` |  |
+| `C_VanityCollection.GetOwnerByContentItem` | both | (number) → 0..1 | `0x10330C50` | AscVanityCollection.cpp:641 `GetOwnerByContentItem` |  |
+| `C_VanityCollection.GetRandomItem` | both | () → 0..1 | `0x10330D00` | AscVanityCollection.cpp:656 `GetRandomItem` |  |
+| `C_VanityCollection.GetSeasonalShowcaseItems` | both | () → 0 | `0x10330D70` | AscVanityCollection.cpp:667 `GetSeasonalShowcaseItems` |  |
+| `C_VanityCollection.GetDPPrice` | both | (number) → 0..1 | `0x10330AB0` | AscVanityCollection.cpp:678 `GetDPPrice` |  |
+| `C_VanityCollection.GetVPPrice` | both | (number) → 0..1 | `0x10330E60` | AscVanityCollection.cpp:687 `GetVPPrice` |  |
 
 **Server packets handled**
 
@@ -7692,10 +7706,10 @@ The packet dispatch of the original's installer FUN_102c3540, transcribed (2026-
 
 | Address | Kind | Line | Notes |
 |---|---|---|---|
-| `0x631FA0` | Detour | 81 |  |
-| `0x631FE0` | Detour | 82 |  |
-| `0x63200D` | marker | 83 | : cmp esi, 0x51F -> 0x9D4 |
-| `0x632A40` | Detour | 85 |  |
+| `0x631FA0` | Detour | 86 |  |
+| `0x631FE0` | Detour | 87 |  |
+| `0x63200D` | marker | 88 | : cmp esi, 0x51F -> 0x9D4 |
+| `0x632A40` | Detour | 90 |  |
 
 ### CVar
 
