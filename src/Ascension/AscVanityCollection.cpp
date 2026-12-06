@@ -41,10 +41,18 @@ namespace
 
     uint32_t U32(CDataStore* p) { uint32_t v; memcpy(&v, p->m_buffer + p->m_read, 4); p->m_read += 4; return v; }
 
+    // Not in the original: VanityCollectionUtil.lua memoises GetItem tables (with `owned`) and only drops one on
+    // HOT_PATCH_VANITY_COLLECTION, so every ownership change fires it to keep the Lua side live.
+    void SignalOwnershipChanged(uint32_t id)
+    {
+        AscRuntime::Signal("HOT_PATCH_VANITY_COLLECTION", "%u", id);
+    }
+
     void __cdecl OnList(void*, uint32_t, uint32_t, CDataStore* p)   // 0x6F7: u32 n, n x u32
     {
+        std::unordered_set<uint32_t> previous;
+        previous.swap(g_knownSet);
         g_known.clear();
-        g_knownSet.clear();
         const uint32_t n = U32(p);
         g_known.reserve(n);
         for (uint32_t i = 0; i < n; ++i)
@@ -53,20 +61,28 @@ namespace
             g_known.push_back(id);
             g_knownSet.insert(id);
         }
+        for (uint32_t id : g_knownSet)
+            if (!previous.count(id))
+                SignalOwnershipChanged(id);
+        for (uint32_t id : previous)
+            if (!g_knownSet.count(id))
+                SignalOwnershipChanged(id);
     }
 
     void __cdecl OnAdd(void*, uint32_t, uint32_t, CDataStore* p)   // 0x6F8: u32
     {
         const uint32_t id = U32(p);
         g_known.push_back(id);
-        g_knownSet.insert(id);
+        if (g_knownSet.insert(id).second)
+            SignalOwnershipChanged(id);
     }
 
     void __cdecl OnRemove(void*, uint32_t, uint32_t, CDataStore* p)   // 0x6F9: u32
     {
         const uint32_t id = U32(p);
         g_known.erase(std::remove(g_known.begin(), g_known.end(), id), g_known.end());
-        g_knownSet.erase(id);
+        if (g_knownSet.erase(id))
+            SignalOwnershipChanged(id);
     }
 
     void __cdecl OnCustomizationUnlocks(void*, uint32_t, uint32_t, CDataStore*) {}   // 0x9D0: clears unused lists
