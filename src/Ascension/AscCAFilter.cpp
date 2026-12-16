@@ -841,7 +841,8 @@ namespace
         std::string q = queryIn;
         std::vector<std::pair<char, int32_t>> tokens;
         ExtractTokens(q, tokens);
-        if (c.index.empty())
+        const bool rebuilt = c.index.empty();
+        if (rebuilt)
         {
             BuildIndex(c);
             c.dirty = true;
@@ -853,8 +854,11 @@ namespace
                               || third != c.third || tokens != c.tokens || c.tags != c.prevTags;
             if (changed)
             {
+                // Deliberate difference: the original also refines right after building the index, on the first
+                // search and after every reset (a new SMSG 0x64A entry, the glue screens). The empty old query is a
+                // substring of any query, so it narrows the empty results and nothing matches until the query shrinks.
                 bool refined = false;
-                if (refine && (!q.empty() || !c.query.empty()))
+                if (refine && !rebuilt && (!q.empty() || !c.query.empty()))
                 {
                     const bool contains = c.query.empty() || (q.size() >= c.query.size() && q.find(c.query) != std::string::npos);
                     if (contains && FiltersNarrow(c.kind, c.filters, filters) && TokensNarrow(c.tokens, tokens)

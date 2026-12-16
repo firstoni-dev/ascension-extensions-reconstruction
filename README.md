@@ -44,6 +44,11 @@ packets and fires events.
   build's unit parameters before notifying listeners and cloning its pending build. Waiting for the next
   manager tick leaves a new build at class and level zero during the first native update. This is an
   intentional compatibility correction; it uses the existing parameter helpers, packets and Lua bindings.
+- **Character advancement search after a reset.** The genuine DLL's filter `Apply` (`FUN_101c4bf0` /
+  `FUN_101c5070` / `FUN_101c47c0`) refines the previous results when the old query is a substring of the new one.
+  Right after the entry index is built (the first search, and after the resets a new SMSG `0x64A` entry or the glue
+  screens trigger) the old query is empty and there are no results, so typing highlights nothing until a character
+  is deleted. The first call after a rebuild now always runs the full filter (`src/Ascension/AscCAFilter.cpp`).
 - **Tooltip line insertion.** Ascension's own `Tooltip:InsertLine` / `Tooltip:InsertLines` (patch-B
   `SharedXML\TypeExtensions\Tooltip.lua`) write inserted lines into font strings left over from a longer
   tooltip, so a keystone tooltip shows one Dungeon Modifier of several. After the world UI loads, the DLL wraps
