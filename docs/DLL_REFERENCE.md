@@ -63,6 +63,9 @@ who does want the original can go straight to it in the decompile.
 - **Tooltip line insertion.** After the world UI loads, `AscTooltipInsertFix` wraps Ascension's
   `Tooltip:InsertLine` / `InsertLines` so lines past the tooltip's end are added instead of overwriting leftover
   font strings (a keystone tooltip otherwise shows one Dungeon Modifier of several).
+- **Character advancement search after a reset.** `AscCAFilter`'s `Apply` runs the full filter on the first call
+  after the entry index is built, where the original refines the empty results of the empty old query and the search
+  matches nothing until the query shrinks (first search, and after a new SMSG `0x64A` entry or the glue screens).
 - **Indoor minimap render target.** `AscMinimapTargetKeep` keeps the indoor minimap's 256x256 render target
   (`0xBF5F14`) made at login for the whole session instead of releasing it on each world-UI teardown (`0x57FBD0`)
   and creating a new one (`0x5831C0`). After some reloads a new target draws another UI texture (often the calendar)
@@ -3802,16 +3805,16 @@ The character-advancement browser filters, transcribed from the original Extensi
 
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
-| `C_CharacterAdvancement.SetFilteredEntriesByCategory` | world | C_CharacterAdvancement.SetFilteredEntriesByCategory(categoryId, spellTagTypesTa… → 0 | `0x1017E6B0` | AscCAFilter.cpp:1099 `SetFilteredEntriesByCategory` | ---- C_CharacterAdvancement -------------------------------------------------------------------- FUN_1017e6b0 |
-| `C_CharacterAdvancement.GetNumFilteredEntriesByCategory` | world | C_CharacterAdvancement.GetNumFilteredEntriesByCategory(categoryId) → 0..1 | `0x101794F0` | AscCAFilter.cpp:1141 `GetNumFilteredEntriesByCategory` |  |
-| `C_CharacterAdvancement.GetFilteredEntryAtIndexByCategory` | world | C_CharacterAdvancement.GetFilteredEntryAtIndexByCategory(categoryId, index) → 0..2 | `0x101774F0` | AscCAFilter.cpp:1156 `GetFilteredEntryAtIndexByCategory` | FUN_101774f0: (entry, isSuggested) -- nil, nil past the end. |
-| `C_CharacterAdvancement.SetFilteredEntries` | world | C_CharacterAdvancement.SetFilteredEntries(query, additionalFiltersTable) → 0 | `0x1017DDA0` | AscCAFilter.cpp:1178 `SetFilteredEntries` | FUN_1017dda0 |
-| `C_CharacterAdvancement.GetNumFilteredEntries` | world | () → 1 | `0x101794C0` | AscCAFilter.cpp:1195 `GetNumFilteredEntries` |  |
-| `C_CharacterAdvancement.GetFilteredEntryAtIndex` | world | C_CharacterAdvancement.GetFilteredEntryAtIndex(index) → 1 | `0x10177460` | AscCAFilter.cpp:1201 `GetFilteredEntryAtIndex` |  |
-| `C_CharacterAdvancement.IsFiltered` | world | C_CharacterAdvancement.IsFiltered(id) → 1 | `0x1017C770` | AscCAFilter.cpp:1218 `IsFiltered` | handler_IsFiltered: false while neither a query nor a filter is set, else whether the id is among the results. |
-| `C_BuildEditor.SetFilteredEntries` | world | (string, table) → 0 | `0x10105EE0` | AscCAFilter.cpp:1237 `EditorSetFilteredEntries` | ---- C_BuildEditor ----------------------------------------------------------------------------- FUN_10105ee0: no Usage error on bad arguments. |
-| `C_BuildEditor.GetNumFilteredEntries` | world | () → 1 | `0x10104560` | AscCAFilter.cpp:1248 `EditorGetNumFilteredEntries` |  |
-| `C_BuildEditor.GetFilteredEntryAtIndex` | world | (number) → 0..1 | `0x101044F0` | AscCAFilter.cpp:1254 `EditorGetFilteredEntryAtIndex` |  |
+| `C_CharacterAdvancement.SetFilteredEntriesByCategory` | world | C_CharacterAdvancement.SetFilteredEntriesByCategory(categoryId, spellTagTypesTa… → 0 | `0x1017E6B0` | AscCAFilter.cpp:1103 `SetFilteredEntriesByCategory` | ---- C_CharacterAdvancement -------------------------------------------------------------------- FUN_1017e6b0 |
+| `C_CharacterAdvancement.GetNumFilteredEntriesByCategory` | world | C_CharacterAdvancement.GetNumFilteredEntriesByCategory(categoryId) → 0..1 | `0x101794F0` | AscCAFilter.cpp:1145 `GetNumFilteredEntriesByCategory` |  |
+| `C_CharacterAdvancement.GetFilteredEntryAtIndexByCategory` | world | C_CharacterAdvancement.GetFilteredEntryAtIndexByCategory(categoryId, index) → 0..2 | `0x101774F0` | AscCAFilter.cpp:1160 `GetFilteredEntryAtIndexByCategory` | FUN_101774f0: (entry, isSuggested) -- nil, nil past the end. |
+| `C_CharacterAdvancement.SetFilteredEntries` | world | C_CharacterAdvancement.SetFilteredEntries(query, additionalFiltersTable) → 0 | `0x1017DDA0` | AscCAFilter.cpp:1182 `SetFilteredEntries` | FUN_1017dda0 |
+| `C_CharacterAdvancement.GetNumFilteredEntries` | world | () → 1 | `0x101794C0` | AscCAFilter.cpp:1199 `GetNumFilteredEntries` |  |
+| `C_CharacterAdvancement.GetFilteredEntryAtIndex` | world | C_CharacterAdvancement.GetFilteredEntryAtIndex(index) → 1 | `0x10177460` | AscCAFilter.cpp:1205 `GetFilteredEntryAtIndex` |  |
+| `C_CharacterAdvancement.IsFiltered` | world | C_CharacterAdvancement.IsFiltered(id) → 1 | `0x1017C770` | AscCAFilter.cpp:1222 `IsFiltered` | handler_IsFiltered: false while neither a query nor a filter is set, else whether the id is among the results. |
+| `C_BuildEditor.SetFilteredEntries` | world | (string, table) → 0 | `0x10105EE0` | AscCAFilter.cpp:1241 `EditorSetFilteredEntries` | ---- C_BuildEditor ----------------------------------------------------------------------------- FUN_10105ee0: no Usage error on bad arguments. |
+| `C_BuildEditor.GetNumFilteredEntries` | world | () → 1 | `0x10104560` | AscCAFilter.cpp:1252 `EditorGetNumFilteredEntries` |  |
+| `C_BuildEditor.GetFilteredEntryAtIndex` | world | (number) → 0..1 | `0x101044F0` | AscCAFilter.cpp:1258 `EditorGetFilteredEntryAtIndex` |  |
 
 ### AscCallboard
 
