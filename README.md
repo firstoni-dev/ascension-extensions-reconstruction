@@ -49,6 +49,10 @@ packets and fires events.
   Right after the entry index is built (the first search, and after the resets a new SMSG `0x64A` entry or the glue
   screens trigger) the old query is empty and there are no results, so typing highlights nothing until a character
   is deleted. The first call after a rebuild now always runs the full filter (`src/Ascension/AscCAFilter.cpp`).
+- **Wardrobe cosmetic previews.** The wardrobe draws cosmetics with `Model:SetSpellVisual(spell, 0)`, because
+  `GetAppearanceDisplayInfo` returns no visual for a `COSMETIC` category. The genuine DLL looks up visual 0, finds
+  nothing and draws nothing. Visual 0 now means the spell's own visual, or that of the spell it triggers
+  (`src/Ascension/AscModelMethods.cpp`).
 - **Tooltip line insertion.** Ascension's own `Tooltip:InsertLine` / `Tooltip:InsertLines` (patch-B
   `SharedXML\TypeExtensions\Tooltip.lua`) write inserted lines into font strings left over from a longer
   tooltip, so a keystone tooltip shows one Dungeon Modifier of several. After the world UI loads, the DLL wraps
