@@ -62,6 +62,9 @@ who does want the original can go straight to it in the decompile.
 - **Character advancement search after a reset.** `AscCAFilter`'s `Apply` runs the full filter on the first call
   after the entry index is built, where the original refines the empty results of the empty old query and the search
   matches nothing until the query shrinks (first search, and after a new SMSG `0x64A` entry or the glue screens).
+- **Wardrobe cosmetic previews.** `Model:SetSpellVisual(spell, 0)`, which the wardrobe calls for every cosmetic, shows
+  the spell's own visual, or that of the spell it triggers. The original looks up visual 0 and draws nothing
+  (`AscModelMethods.cpp`).
 - **Indoor minimap render target.** `AscMinimapTargetKeep` keeps the indoor minimap's 256x256 render target
   (`0xBF5F14`) made at login for the whole session instead of releasing it on each world-UI teardown (`0x57FBD0`)
   and creating a new one (`0x5831C0`). After some reloads a new target draws another UI texture (often the calendar)
