@@ -414,7 +414,18 @@ namespace
         return ApplySpell(model, g_spell, 0, false);
     }
 
+    // The spell whose visual is worn: follows first effects that trigger another spell (SPELL_EFFECT_TRIGGER_SPELL).
+    uint32_t WornSpell(uint32_t spell)
+    {
+        uint8_t rec[0x2A8];
+        for (int i = 0; i < 8 && FetchSpell(spell, rec) && U32(rec, 0x11C) == 64 && U32(rec, 0x1D0) != 0; ++i)
+            spell = U32(rec, 0x1D0);
+        return spell;
+    }
+
     // handler_SetSpellVisual (0x10a6ca30): (spell, visual)
+    // Deviation: the original looks up visual 0 as given and draws nothing. The wardrobe passes 0 for every
+    // cosmetic (GetAppearanceDisplayInfo has no visual for them), so 0 means the visual the cosmetic is worn with.
     int SetSpellVisual(lua_State* L)
     {
         void* model = ModelOf(L);
@@ -422,6 +433,8 @@ namespace
             return 0;
         g_spell = static_cast<uint32_t>(ToInt(CheckNumber(L, 2)));
         g_visual = static_cast<uint32_t>(ToInt(CheckNumber(L, 3)));
+        if (g_visual == 0)
+            return ApplySpell(model, WornSpell(g_spell), 0, false);
         return ApplySpell(model, g_spell, g_visual, true);
     }
 
