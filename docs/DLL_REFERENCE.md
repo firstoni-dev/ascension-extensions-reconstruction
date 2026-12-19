@@ -66,6 +66,9 @@ who does want the original can go straight to it in the decompile.
 - **Character advancement search after a reset.** `AscCAFilter`'s `Apply` runs the full filter on the first call
   after the entry index is built, where the original refines the empty results of the empty old query and the search
   matches nothing until the query shrinks (first search, and after a new SMSG `0x64A` entry or the glue screens).
+- **Wardrobe cosmetic previews.** `Model:SetSpellVisual(spell, 0)`, which the wardrobe calls for every cosmetic, shows
+  the spell's own visual, or that of the spell it triggers. The original looks up visual 0 and draws nothing
+  (`AscModelMethods.cpp`).
 - **Indoor minimap render target.** `AscMinimapTargetKeep` keeps the indoor minimap's 256x256 render target
   (`0xBF5F14`) made at login for the whole session instead of releasing it on each world-UI teardown (`0x57FBD0`)
   and creating a new one (`0x5831C0`). After some reloads a new target draws another UI texture (often the calendar)
@@ -6017,10 +6020,10 @@ Model widget methods the original appends to the client's Model table (hook on 0
 | Binding | State | Args → returns | Original | Implementation | Notes |
 |---|---|---|---|---|---|
 | `#Model.SetSpell` | both | (number) → 0 | `0x10A6C1C0` | AscModelMethods.cpp:408 `SetSpell` | handler_SetSpell (0x10a6c1c0): (spell) |
-| `#Model.SetSpellVisual` | both | (number, number) → 0 | `0x10A6CA30` | AscModelMethods.cpp:418 `SetSpellVisual` | handler_SetSpellVisual (0x10a6ca30): (spell, visual) |
-| `#Model.GetSpell` | both | () → 1 | `0x10104AB0` | AscModelMethods.cpp:429 `GetSpell` | 0x10a6be90: the last spell given to any model. |
-| `#Model.SetUnitGUID` | both | SetUnitGUID(\ → 1 | `0x10A6D2C0` | AscModelMethods.cpp:464 `SetUnitGUID` | FUN_10a6d2c0: parse the GUID string (0x74D120) and hand it to the model (0x5977E0). Returns 1 without pushing, as the original does. |
-| `#Model.SetSheathe` | both | () → 0 | `0x10A6BEB0` | AscModelMethods.cpp:436 `SetSheathe` | FUN_10a6beb0: sheathe both hands' weapons (the exe's item array 0xC0E4F8) on the model. |
+| `#Model.SetSpellVisual` | both | (number, number) → 0 | `0x10A6CA30` | AscModelMethods.cpp:429 `SetSpellVisual` | handler_SetSpellVisual (0x10a6ca30): (spell, visual) Deviation: the original looks up visual 0 as given and draws nothing. The wardrobe passes 0 for every cosmetic (GetAppearanceDisplayInfo has no visual for them), so 0 means the visual the cosmetic is worn with. |
+| `#Model.GetSpell` | both | () → 1 | `0x10104AB0` | AscModelMethods.cpp:442 `GetSpell` | 0x10a6be90: the last spell given to any model. |
+| `#Model.SetUnitGUID` | both | SetUnitGUID(\ → 1 | `0x10A6D2C0` | AscModelMethods.cpp:477 `SetUnitGUID` | FUN_10a6d2c0: parse the GUID string (0x74D120) and hand it to the model (0x5977E0). Returns 1 without pushing, as the original does. |
+| `#Model.SetSheathe` | both | () → 0 | `0x10A6BEB0` | AscModelMethods.cpp:449 `SetSheathe` | FUN_10a6beb0: sheathe both hands' weapons (the exe's item array 0xC0E4F8) on the model. |
 
 ### AscModelNames
 
